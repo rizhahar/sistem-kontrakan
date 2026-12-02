@@ -1,99 +1,76 @@
-
 <?php
 
-require_once __DIR__ . '/Base_model.php';
+require_once __DIR__ . './Base_model.php';
 
 class Sewa extends Base_model
 {
     protected string $table = 'sewa';
     protected string $primary_key = 'id_kontrak_sewa';
 
-    // Menambahkan data sewa
-    public function createSewa(array $data): bool
+    //daftar semua kontrak sewa untuk pemilik
+    public function getAllForPemilik(): array
     {
-        return $this->insert($data);
-    }
+        $query = "SELECT S.*, u.nama AS nama_penyewa, u.no_hp AS no_hp_penyewa, k.nama_unit, k.alamat AS alamat_unit, p.jenis_pengajuan, p.durasi,
+                    FROM {$this->table} s INNER JOIN users u ON s.id_user_penyewa = u.id_user INNER JOIN kontrakan k ON s.id_kontrakan = k.id_kontrakan
+                    INNER JOIN pengajuan_sewa p ON s.id_pengajuan = p.id_pengajuan ORDER BY s.id_kontrak_sewa DESC";
 
-    // Mengambil semua data sewa berdasarkan penyewa
-    public function getByPenyewa(int $idPenyewa): array
-    {
-        $sql = "SELECT * FROM {$this->table}
-                WHERE id_user_penyewa = :id
-                ORDER BY id_kontrak_sewa DESC";
-
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute(['id' => $idPenyewa]);
-
+        $stmt = $this->db->query($query);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    // Mengambil data sewa berdasarkan kontrakan
-    public function getByKontrakan(int $idKontrakan): array
+    //detail 1 kontrak sewa lengkap
+    public function getDetailKontrakan(int $idKontrakSewa): array
     {
-        $sql = "SELECT * FROM {$this->table}
-                WHERE id_kontrakan = :id";
+        $query = "SELECT s.*, u.nama AS nama_penyewa, u.email AS email_penyewa, u.no_hp AS no_hp_penyewa, k.nama_unit, k.alamat AS alamat_unit,
+                    k.fasilitas, k.deskrip, p.jenis_pengajuan, p.durasi FROM {$this->table} s INNER JOIN users u ON id_user_penyewa = u.id_user
+                    INNER JOIN kontrakan k ON s.id_kontrakan = k.id_kontrakan INNER JOIN pengajuan_sewa p ON s.id_pengajuan = p.id_pengajuan 
+                    WHERE s.id_kontrak_sewa = :id LIMIT 1";
 
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute(['id' => $idKontrakan]);
-
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
-    }
-
-    // Mengambil data sewa berdasarkan pengajuan
-    public function getByPengajuan(int $idPengajuan): array|false
-    {
-        $sql = "SELECT * FROM {$this->table}
-                WHERE id_pengajuan = :id";
-
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute(['id' => $idPengajuan]);
-
+        $stmt = $this->db->prepare($query);
+        $stmt->execute(['id' => $idKontrakSewa]);
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
-    // Mengambil data sewa berdasarkan status
-    public function getByStatus(string $status): array
+    //menampilkan menu kontrak milik penyewa sendiri
+    public function getKontrakAktifByPenyewa(int $idPenyewa): array|false
     {
-        $sql = "SELECT * FROM {$this->table}
-                WHERE status_kontrak = :status";
+        $query = "SELECT s.*, k.nama_unit, k.alamat AS alamat_unit, k.fasilitas, k.deskrip, p.durasi
+                    FROM {$this->table} s INNER JOIN kontrakan k ON s.id_kontrakan = k.id_kontrakan
+                    INNER JOIN pengajuan_sewa p ON s.id_pengajuan = p.id_pengajuan WHERE s.id_user_penyewa = :id_penyewa
+                    AND s.status_kontrak = 'aktif' ORDER BY s.id_kontrak_sewa DESC LIMIT 1";
 
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute(['status' => $status]);
+        $stmt = $this->db->prepare($query);
+        $stmt->execute(['id_penyewa' =>$idPenyewa]);
+        return $stmt->fetch(PDO::FETCH_ASSOC);
+    }
 
+    //riwayat semua kontrak sewa milik penyewa
+    public function getAllPenyewa(int $idPenyewa): array
+    {
+        $query = "SELECT s.*, k.nama_unit, k.alamat AS alamat_unit, p.durasi FROM {$this->table} s 
+                    INNER JOIN kontrakan k ON s.id_kontrakan = k.id_kontrakan
+                    INNER JOIN pengajuan_sewa p ON s.id_pengajuan = p.id_pengajuan
+                    WHERE s.id_user_penyewa = :id_penyewa
+                    ORDER BY s.id_kontrak_sewa DESC";
+
+        $stmt = $this->db->prepare($query);
+        $stmt->execute(['id_penyewa' => $idPenyewa]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    // Mengambil kontrak yang masih aktif
-    public function getKontrakAktif(int $idPenyewa): array
+    public function perpanjangKontrak(int $idKontrakSewa, string $tanggalBerakhirBaru, string $tanggalJatuhTempoBaru): bool
     {
-        $sql = "SELECT * FROM {$this->table}
-                WHERE id_user_penyewa = :id
-                AND status_kontrak = 'aktif'";
-
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute(['id' => $idPenyewa]);
-
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
-    }
-
-    // Mengubah status kontrak
-    public function updateStatus(int $id, string $status): bool
-    {
-        $sql = "UPDATE {$this->table}
-                SET status_kontrak = :status
-                WHERE {$this->primary_key} = :id";
-
-        $stmt = $this->db->prepare($sql);
-
-        return $stmt->execute([
-            'status' => $status,
-            'id' => $id
+        return $this->update($idKontrakSewa, [
+            'tanggal_berakhir' => $tanggalBerakhirBaru,
+            'tanggal_jatuh_tempo' => $tanggalJatuhTempoBaru
         ]);
     }
 
-    // Menghapus data sewa
-    public function deleteSewa(int $id): bool
+    public function tutupKontrak(int $idKontrakSewa, string $tanggalBerakhir): bool
     {
-        return $this->delete($id);
+        return $this->update($idKontrakSewa, [
+            'tanggal_berakhir' => $tanggalBerakhir,
+            'status_kontrak' => 'selesai'
+        ]);
     }
 }

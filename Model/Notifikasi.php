@@ -1,73 +1,91 @@
-
 <?php
 
 require_once __DIR__ . '/Base_model.php';
 
 class Notifikasi extends Base_model
 {
-    protected string $table = 'notifikasi';
-    protected string $primary_key = 'id_notifikasi';
+    protected string $table      = 'notifikasi';
+    protected string $primaryKey = 'id_notifikasi';
 
-    // Membuat notifikasi
-    public function createNotifikasi(array $data): bool
+    // Mengirim notifikasi baru (keterangan: 'untuk_pemilik' atau 'untuk_penyewa' / kategori modul)
+    public function kirimNotifikasi(array $data): int|false
     {
-        return $this->insert($data);
+        return $this->insert([
+            'id_user_pemilik' => $data['id_user_pemilik'],
+            'id_user_penyewa' => $data['id_user_penyewa'],
+            'judul'           => $data['judul'],
+            'pesan'           => $data['pesan'],
+            'keterangan'      => $data['keterangan'],
+            'status_baca'     => 'belum_dibaca',
+            'tanggal_dibuat'  => date('Y-m-d'),
+        ]);
     }
 
-    // Mengambil semua notifikasi berdasarkan user
-    public function getByUser(int $idUser): array
+    // Daftar notifikasi untuk Pemilik
+    public function getByPemilik(int $idPemilik): array
     {
-        $sql = "SELECT * FROM {$this->table}
-                WHERE id_user = :id
-                ORDER BY id_notifikasi DESC";
+        $sql = "SELECT n.*, u.nama AS nama_penyewa
+                FROM {$this->table} n
+                LEFT JOIN users u ON n.id_user_penyewa = u.id_user
+                WHERE n.id_user_pemilik = :id_pemilik
+                AND n.keterangan LIKE 'pemilik:%'
+                ORDER BY n.id_notifikasi DESC";
 
         $stmt = $this->db->prepare($sql);
-        $stmt->execute(['id' => $idUser]);
-
+        $stmt->execute(['id_pemilik' => $idPemilik]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    // Mengambil notifikasi yang belum dibaca
-    public function getUnread(int $idUser): array
+    // Daftar notifikasi untuk Penyewa
+    public function getByPenyewa(int $idPenyewa): array
     {
         $sql = "SELECT * FROM {$this->table}
-                WHERE id_user = :id
-                AND status_baca = 'belum_dibaca'
+                WHERE id_user_penyewa = :id_penyewa
+                AND keterangan LIKE 'penyewa:%'
                 ORDER BY id_notifikasi DESC";
 
         $stmt = $this->db->prepare($sql);
-        $stmt->execute(['id' => $idUser]);
-
+        $stmt->execute(['id_penyewa' => $idPenyewa]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    // Menghitung notifikasi yang belum dibaca
-    public function countUnread(int $idUser): int
+    public function hitungBelumDibaca(int $idUser, string $role): int
     {
+        $kolom = ($role === 'pemilik') ? 'id_user_pemilik' : 'id_user_penyewa';
+        $prefix = ($role === 'pemilik') ? 'pemilik:%' : 'penyewa:%';
+
         $sql = "SELECT COUNT(*) FROM {$this->table}
-                WHERE id_user = :id
+                WHERE {$kolom} = :id_user 
+                AND keterangan LIKE :prefix
                 AND status_baca = 'belum_dibaca'";
 
         $stmt = $this->db->prepare($sql);
-        $stmt->execute(['id' => $idUser]);
+        $stmt->execute([
+            'id_user' => $idUser,
+            'prefix'  => $prefix,
+        ]);
 
         return (int) $stmt->fetchColumn();
     }
 
-    // Mengubah status notifikasi menjadi dibaca
-    public function markAsRead(int $id): bool
+    public function tandaiSudahDibaca(int $idNotifikasi): bool
     {
-        $sql = "UPDATE {$this->table}
-                SET status_baca = 'dibaca'
-                WHERE {$this->primary_key} = :id";
-
-        $stmt = $this->db->prepare($sql);
-        return $stmt->execute(['id' => $id]);
+        return $this->update($idNotifikasi, ['status_baca' => 'sudah_dibaca']);
     }
 
-    // Menghapus notifikasi
-    public function deleteNotifikasi(int $id): bool
+    public function tandaiSemuaSudahDibaca(int $idUser, string $role): bool
     {
-        return $this->delete($id);
+        $kolom  = ($role === 'pemilik') ? 'id_user_pemilik' : 'id_user_penyewa';
+        $prefix = ($role === 'pemilik') ? 'pemilik:%' : 'penyewa:%';
+
+        $sql = "UPDATE {$this->table}
+                SET status_baca = 'sudah_dibaca'
+                WHERE {$kolom} = :id_user AND keterangan LIKE :prefix";
+
+        $stmt = $this->db->prepare($sql);
+        return $stmt->execute([
+            'id_user' => $idUser,
+            'prefix'  => $prefix,
+        ]);
     }
 }

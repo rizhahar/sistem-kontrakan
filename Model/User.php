@@ -1,129 +1,98 @@
-
 <?php
 
-require_once __DIR__ . '/Base_model.php';
+require_once __DIR__ . './Base_model.php';
 
 class User extends Base_model
 {
     protected string $table = 'users';
     protected string $primary_key = 'id_user';
 
-
-    // Membuat akun user
-    public function createUser(array $data): bool
-    {
-        if (!isset($data['pw'])) {
-            return false;
-        }
-
-        $data['pw'] = password_hash($data['pw'], PASSWORD_DEFAULT);
-
-        return $this->insert($data);
-    }
-
-
-    // Mencari user berdasarkan email
+    //mengambil berdasarkan email
     public function getByEmail(string $email): array|false
     {
-        $sql = "SELECT * FROM {$this->table}
-                WHERE email = :email LIMIT 1";
+        $query = ("SELECT * FROM {$this->table} WHERE email = :email LIMIT 1");
 
-        $stmt = $this->db->prepare($sql);
+        $stmt = $this->db->prepare($query);
         $stmt->execute(['email' => $email]);
-
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
-    // Mengambil user berdasarkan role
-    public function getByRole(string $role): array
+    //mengambil data pemilik
+    public function getPemilik(): array|false
     {
-        $sql = "SELECT * FROM {$this->table}
-                WHERE role = :role";
+        $query = "SELECT id_user, nama, email, no_hp, role FROM {$this->table} WHERE role = 'pemilik' LIMIT 1 ";
 
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute(['role' => $role]);
+        $stmt = $this->db->prepare($query);
+        return $stmt->fetch(PDO::FETCH_ASSOC);
+    }
 
+    //menampilkan daftar seluruh penyewa beserta unit kontrakan dan 
+    public function getDaftarPenyewaDenganUnit(): array
+    {
+        $query = "SELECT u.id_user, u.nama, u.email, u.no_hp, k.id_kontrakan, k.nama_unit AS unit_ditempati, s.id_kontrak_sewa,
+                    CASE WHEN s.id_kontrak_sewa IS NOT NULL THEN 'aktif ELSE 'tidak aktif' END AS status_penyewa
+                    FROM {$this->table} u LEFT JOIN sewa s ON s.id_kontrakan = k.id_kontrakan
+                    WHERE u.role = 'penyewa' ORDER BY u.id_user DESC";
+
+        $stmt = $this->db->prepare($query);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    // Mengecek email
-    public function emailExists(string $email): bool
+    //fungsi untuk registrasi penyewa
+    public function registerPenyewa(array $data): int|false
     {
-        $sql = "SELECT 1 FROM {$this->table}
-                WHERE email = :email LIMIT 1";
-
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute(['email' => $email]);
-
-        return $stmt->fetchColumn() !== false;
+        return $this->insert([
+            'nama' => $data['nama'],
+            'email' => $data['email'],
+            'no_hp' => $data['no_hp'],
+            'pw' => password_hash($data['pw'], PASSWORD_DEFAULT),
+            'role' => 'penyewa',
+        ]);
     }
 
-
-    // Memverifikasi password
-    public function verifyPassword(string $password, string $hash): bool 
+    //update profile user
+    public function updateProfile(int $idUser, array $data): bool
     {
-        return password_verify($password, $hash);
+        return $this->update($idUser, [
+            'nama' => $data['nama'],
+            'email' => $data['email'],
+            'no_hp' => $data['no_hp']
+        ]);
     }
 
-
-    // Memeriksa login user
-    public function loginUser(string $email, string $password): array|false 
+    //update pw user
+    public function updatePassword(int $idUser, string $passwordBaru): bool
     {
-        $user = $this->getByEmail($email);
+        return $this->update($idUser, [
+            'pw' => password_hash($passwordBaru, PASSWORD_DEFAULT)
+        ]);
+    }
 
-        if (!$user) {
-            return false;
+    //fungsi untuk mengecek penyewa memiliki kontrak aktif atau punya tunggakan
+    public function masihPunyaTunggakanAtauKontrak(int $idUser): bool
+    {
+        //mengecek apakah user status kontrak aktif atau tidak
+        $queryKontrak = "SELECT COUNT(*) FROM sewa
+                            WHERE id_user_penyewa = :id_user AND status_kontrak = 'aktif'";
+
+        $stmt1 = $this->db->prepare($queryKontrak);
+        $stmt1->execute(['id_user' => $idUser]);
+        if ((int) $stmt1->fetchColumn() > 0){
+            return true;
         }
 
-        if (!$this->verifyPassword($password, $user['pw'])) {
-            return false;
-        }
+        //mengecek apakah penyewa memiliki tunggakan
+        $queryTagihan = "SELECT COUNT(*) FROM tagihan t INNER JOIN sewa s ON t.id_kontrak_sewa = s.id_kontrak_sewa
+                            WHERE s.id_user_penyewa = :id_user AND t.status_tagihan IN ('belum bayar', 'menunggak')";
 
-        // Menghilangkan password sebelum data dikembalikan
-        unset($user['pw']);
+        $stmt2 = $this->db->prepare($queryTagihan);
+        $stmt2->execute(['id_user' => $idUser]);
 
-        return $user;
+        return (int) $stmt2->fetchColumn() > 0;
     }
 
-    
-    // Mengubah password
-    public function updatePassword(int $id, string $password): bool 
+    public function deleteUser(int $idUser): bool
     {
-        $password = password_hash($password, PASSWORD_DEFAULT);
-
-        return $this->update($id, ['pw' => $password]);
-    }
-
-    // Mengubah profil user
-    public function updateProfile(int $id, array $data): bool {
-
-        // Password diubah melalui updatePassword()
-        unset($data['pw']);
-
-        return $this->update($id, $data);
-    }
-
-    //cek penyewa apakah punya tunggakan atau tidak
-    public function tunggakanAtauSewa(int $id, string $role = 'penyewa'): bool
-    {
-        if ($role !== 'penyewa') {
-            return false;
-        }
-
-        $sql = "SELECT 1 FROM sewa
-                WHERE id_penyewa = :id
-                AND status IN ('aktif', 'menunggak')
-                LIMIT 1";
-
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute(['id' => $id]);
-
-        return $stmt->fetchColumn() !== false;
-    }
-
-    // Menghapus user
-    public function deleteUser(int $id): bool
-    {
-        return $this->delete($id);
+        return $this->delete($idUser);
     }
 }

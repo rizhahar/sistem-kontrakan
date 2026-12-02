@@ -1,183 +1,113 @@
-
 <?php
 
 require_once __DIR__ . '/Base_model.php';
 
 class Tagihan extends Base_model
 {
-    protected string $table = 'tagihan';
-    protected string $primary_key = 'id_tagihan';
+    protected string $table      = 'tagihan';
+    protected string $primaryKey = 'id_tagihan';
 
-
-    // Membuat tagihan baru
-    public function createTagihan(array $data): bool
+    // Daftar semua tagihan untuk Pemilik lengkap dengan sisa tagihan
+    public function getAllForPemilik(): array
     {
-        return $this->insert($data);
+        $sql = $sql = "SELECT 
+                    t.*,
+                    s.id_user_penyewa,
+                    u.nama AS nama_penyewa,
+                    k.nama_unit
+                FROM {$this->table} t
+                INNER JOIN sewa s ON t.id_kontrak_sewa = s.id_kontrak_sewa
+                INNER JOIN users u ON s.id_user_penyewa = u.id_user
+                INNER JOIN kontrakan k ON s.id_kontrakan = k.id_kontrakan
+                ORDER BY t.id_tagihan DESC";
+
+        $stmt = $this->db->query($sql);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        foreach ($rows as &$row) {
+            $row['sisa_tagihan'] = max(0, (float) $row['total_tagihan'] - (float) $row['jumlah_terbayar']);
+        }
+        return $rows;
     }
 
-
-    // Mengambil tagihan berdasarkan kontrak
-    public function getByKontrak(int $id): array
+    // Daftar tagihan milik Penyewa lengkap dengan sisa tagihan & status transaksi terakhir
+    public function getByPenyewa(int $idPenyewa): array
     {
-        $sql = "SELECT * FROM {$this->table}
-                WHERE id_kontrak_sewa = :id
-                ORDER BY periode_mulai DESC";
+        $sql = "SELECT 
+                    t.*,
+                    k.nama_unit,
+                    (
+                        SELECT tr.status_transaksi
+                        FROM alokasi_pembayaran ap
+                        INNER JOIN transaksi tr ON ap.id_transaksi = tr.id_transaksi
+                        WHERE ap.id_tagihan = t.id_tagihan
+                        ORDER BY tr.id_transaksi DESC LIMIT 1
+                    ) AS status_transaksi_terakhir
+                FROM {$this->table} t
+                INNER JOIN sewa s ON t.id_kontrak_sewa = s.id_kontrak_sewa
+                INNER JOIN kontrakan k ON s.id_kontrakan = k.id_kontrakan
+                WHERE s.id_user_penyewa = :id_penyewa
+                ORDER BY t.id_tagihan DESC";
 
         $stmt = $this->db->prepare($sql);
-        $stmt->execute(['id' => $id]);
+        $stmt->execute(['id_penyewa' => $idPenyewa]);
+        $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        foreach ($rows as &$row) {
+            $row['sisa_tagihan'] = max(0, (float) $row['total_tagihan'] - (float) $row['jumlah_terbayar']);
+        }
+        return $rows;
     }
 
-
-    // Mengambil tagihan berdasarkan status
-    public function getByStatus(string $status): array
+    // Detail 1 tagihan beserta riwayat cicilan / pembayarannya
+    public function getDetailTagihan(int $idTagihan): array|false
     {
-        $sql = "SELECT * FROM {$this->table}
-                WHERE status_tagihan = :status";
+        $sql = "SELECT 
+                    t.*,
+                    s.id_user_penyewa,
+                    u.nama AS nama_penyewa,
+                    k.nama_unit
+                FROM {$this->table} t
+                INNER JOIN sewa s ON t.id_kontrak_sewa = s.id_kontrak_sewa
+                INNER JOIN users u ON s.id_user_penyewa = u.id_user
+                INNER JOIN kontrakan k ON s.id_kontrakan = k.id_kontrakan
+                WHERE t.id_tagihan = :id
+                LIMIT 1";
 
         $stmt = $this->db->prepare($sql);
-        $stmt->execute(['status' => $status]);
+        $stmt->execute(['id' => $idTagihan]);
+        $data = $stmt->fetch(PDO::FETCH_ASSOC);
 
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        if ($data) {
+            $data['sisa_tagihan'] = max(0, (float) $data['total_tagihan'] - (float) $data['jumlah_terbayar']);
+        }
+        return $data;
     }
 
-
-    // Mengambil tagihan berdasarkan tanggal jatuh tempo
-    public function getByJatuhTempo(string $tanggal): array
+    public function buatTagihan(array $data): int|false
     {
-        $sql = "SELECT * FROM {$this->table}
-                WHERE tanggal_jatuh_tempo = :tanggal";
-
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute(['tanggal' => $tanggal]);
-
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
-    }
-
-    // Menghitung total seluruh tagihan
-    public function getTotalTagihan(int $id): float
-    {
-        $sql = "SELECT SUM(total_tagihan)
-                FROM {$this->table}
-                WHERE id_kontrak_sewa = :id";
-
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute(['id' => $id]);
-
-        return (float) $stmt->fetchColumn();
-    }
-
-
-    // Mengubah status tagihan
-    public function updateStatus(
-        int $id,
-        string $status
-    ): bool {
-
-        $sql = "UPDATE {$this->table}
-                SET status_tagihan = :status
-                WHERE {$this->primary_key} = :id";
-
-        $stmt = $this->db->prepare($sql);
-
-        return $stmt->execute([
-            'status' => $status,
-            'id' => $id
+        return $this->insert([
+            'id_kontrak_sewa'     => $data['id_kontrak_sewa'],
+            'periode_mulai'       => $data['periode_mulai'],
+            'periode_akhir'       => $data['periode_akhir'],
+            'tanggal_jatuh_tempo' => $data['tanggal_jatuh_tempo'],
+            'total_tagihan'       => $data['total_tagihan'],
+            'status_tagihan'      => $data['status_tagihan'] ?? 'belum_bayar',
         ]);
     }
 
-
-// Mengambil semua tagihan milik penyewa dari unit pemilik
-public function getByPemilik(int $idPemilik): array
-{
-    $sql = "SELECT 
-                t.*,
-                s.id_user_penyewa,
-                s.id_kontrakan
-            FROM {$this->table} t
-            JOIN sewa s
-                ON t.id_kontrak_sewa = s.id_kontrak_sewa
-            JOIN kontrakan k
-                ON s.id_kontrakan = k.id_kontrakan
-            WHERE k.id_user_pemilik = :id
-            ORDER BY t.tanggal_jatuh_tempo DESC";
-
-    $stmt = $this->db->prepare($sql);
-    $stmt->execute(['id' => $idPemilik]);
-
-    return $stmt->fetchAll(PDO::FETCH_ASSOC);
-}
-
-// Mengambil semua tagihan milik penyewa
-public function getByPenyewa(int $idPenyewa): array
-{
-    $sql = "SELECT 
-                t.*,
-                s.id_kontrak_sewa,
-                s.id_kontrakan
-            FROM {$this->table} t
-            JOIN sewa s
-                ON t.id_kontrak_sewa = s.id_kontrak_sewa
-            WHERE s.id_user_penyewa = :id
-            ORDER BY t.tanggal_jatuh_tempo DESC";
-
-    $stmt = $this->db->prepare($sql);
-    $stmt->execute(['id' => $idPenyewa]);
-
-    return $stmt->fetchAll(PDO::FETCH_ASSOC);
-}
-
-
-// Mengambil ringkasan tagihan penyewa
-public function getRingkasanByPenyewa(int $idPenyewa): array
-{
-    $sql = "SELECT
-                u.nama AS nama_penyewa,
-                k.nama_unit AS nama_kontrakan,
-
-                SUM(t.total_tagihan) AS total_tagihan,
-
-                SUM(
-                    COALESCE(a.total_dibayar, 0)
-                ) AS total_dibayar,
-
-                SUM(
-                    t.total_tagihan - COALESCE(a.total_dibayar, 0)
-                ) AS sisa_tagihan
-
-            FROM tagihan t
-            JOIN sewa s
-                ON t.id_kontrak_sewa = s.id_kontrak_sewa
-            JOIN users u
-                ON s.id_user_penyewa = u.id_user
-            JOIN kontrakan k
-                ON s.id_kontrakan = k.id_kontrakan
-            LEFT JOIN (
-                SELECT
-                    id_tagihan,
-                    SUM(nominal_alokasi) AS total_dibayar
-                FROM alokasi_pembayaran
-                GROUP BY id_tagihan
-            ) a
-                ON t.id_tagihan = a.id_tagihan
-            WHERE s.id_user_penyewa = :id
-            GROUP BY
-                u.id_user,
-                u.nama,
-                k.id_kontrakan,
-                k.nama_unit";
-
-    $stmt = $this->db->prepare($sql);
-    $stmt->execute(['id' => $idPenyewa]);
-
-    return $stmt->fetchAll(PDO::FETCH_ASSOC);
-}
-
-
-    // Menghapus tagihan
-    public function deleteTagihan(int $id): bool
+    // Menyetujui keringanan / perpanjangan tanggal jatuh tempo & penyesuaian nominal tagihan
+    public function setujuiKeringananTagihan(int $idTagihan, string $jatuhTempoBaru, ?float $totalTagihanBaru = null): bool
     {
-        return $this->delete($id);
+        $updateData = [
+            'tanggal_jatuh_tempo' => $jatuhTempoBaru,
+            'status_tagihan'      => 'belum bayar',
+        ];
+
+        if ($totalTagihanBaru !== null) {
+            $updateData['total_tagihan'] = $totalTagihanBaru;
+        }
+
+        return $this->update($idTagihan, $updateData);
     }
 }
