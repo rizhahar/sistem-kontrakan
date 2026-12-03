@@ -1,21 +1,21 @@
 <?php
 
 require_once __DIR__ . '/../Model/Pengajuan_sewa.php';
-require_once __DIR__ . '/../Model/kontrakan.php';
+require_once __DIR__ . '/../Model/Kontrakan.php';
 require_once __DIR__ . '/../Trait/AuthTrait.php';
 
 class Pengajuansewacontroller
 {
     use AuthTrait;
 
-    private PengajuanSewa $pengajuan;
+    private Pengajuan $pengajuan;
     private Kontrakan $kontrakan;
 
     public function __construct()
     {
         $this->startSession();
 
-        $this->pengajuan = new PengajuanSewa();
+        $this->pengajuan = new Pengajuan();
         $this->kontrakan = new Kontrakan();
     }
 
@@ -45,7 +45,7 @@ class Pengajuansewacontroller
         }
 
         //cek apakah masih ada pengajuan yang belum di putuskan pemilik
-        if ($this->pengajuan->pengajuanPending($idPenyewa)){
+        if ($this->pengajuan->masihAdaPending($idPenyewa)){
             return [
                 'status' => false,
                 'pesan' => 'Anda masih memiliki pengajuan sewa yang belum diputuskan'
@@ -107,7 +107,7 @@ class Pengajuansewacontroller
             'tanggal_pengajuan' => date('Y-m-d'),
         ];
 
-        if ($this->pengajuan->createPengajuan($dataAman)){
+        if ($this->pengajuan->buatPengajuan($dataAman)){
             return ['status' => true, 'pesan' => 'Pengajuan berhasil dikirim, silahkan tunggu konfirmasi pemilik'];
         }
         return ['status' => false, 'pesan' => 'Gagal mengirimkan pengajuan'];
@@ -165,7 +165,7 @@ class Pengajuansewacontroller
             'tanggal_jatuh_tempo' => trim($data['tanggal_jatuh_tempo'] ?? $dataPengajuan['tanggal_mulai']),
         ];
 
-        if ($this->pengajuan->prosesSetujuiPengajuan($dataPengajuan, $unit, $opsiTagihan)) {
+        if ($this->pengajuan->prosesTerimaPengajuan($dataPengajuan, $unit, $opsiTagihan)) {
             return ['status' => true, 'pesan' => 'Pengajuan berhasil disetujui dan kontrak sewa telah dibuat.'];
         }
 
@@ -221,7 +221,7 @@ class Pengajuansewacontroller
             ];
         }
 
-        if ($this->pengajuan->deletePengajuan($id)){
+        if ($this->pengajuan->delete($id)){
             return['status' => true, 'pesan' => 'Data pengajuan berhasil dihapus'];
         }
 

@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../Model/Pengakhiran_sewa.php';
 require_once __DIR__ . '/../Model/Sewa.php';
+require_once __DIR__ . '/../Model/Kontrakan.php';
 require_once __DIR__ . '/../Trait/AuthTrait.php';
 
 class Pengakhiransewacontroller
@@ -10,12 +11,14 @@ class Pengakhiransewacontroller
 
     private PengakhiranSewa $pengakhiran;
     private Sewa $sewa;
+    private Kontrakan $kontrakan;
 
     public function __construct()
     {
         $this->startSession();
         $this->pengakhiran = new pengakhiranSewa;
         $this->sewa = new Sewa;
+        $this->kontrakan = new Kontrakan;
     }
 
     // pemilik: daftar semua pengajuan di kontrakannya
@@ -25,7 +28,7 @@ class Pengakhiransewacontroller
             return [];
         }
         
-        return $this->pengakhiran->getAllForPemilik((int) $_SESSION['id_user']);
+        return $this->pengakhiran->getAllForPemilik();
     }
 
     //penyewa: riwayat pengajuan milik penyewa
@@ -52,7 +55,7 @@ class Pengakhiransewacontroller
 
         $idUser = (int) $_SESSION['id_user'];
         
-        if ($this->hasRole('pemilik') && (int) $data['id_user_pemilik'] === $idUser) {
+        if ($this->hasRole('pemilik') && $this->milikPemilikLogin($data)) {
             return $data;
         }
 
@@ -82,7 +85,7 @@ class Pengakhiransewacontroller
         }
 
         //cegah pengajuan ganda
-        if ($this->pengakhiran->adaPengajuanPending($idKontrakSewa)) {
+        if ($this->adaPengajuanPending((int) $_SESSION['id_user'], $idKontrakSewa)) {
             return ['status' => false, 'pesan' => 'Masih ada pengajuan yang menunggu keputusan'];
         }
 
@@ -155,7 +158,7 @@ class Pengakhiransewacontroller
         
         $data = $this->pengakhiran->getDetailById($idPengakhiran);
 
-        if (!$data || (int) $data['id_user_pemilik'] !== (int) $_SESSION['id_user']) {
+        if (!$data || !$this->milikPemilikLogin($data)) {
             return ['status' => false, 'pesan' => 'Data pengajuan tidak ditemukan'];
         }
 
@@ -170,5 +173,24 @@ class Pengakhiransewacontroller
     {
         $d = DateTime::createFromFormat('Y-m-d', $tanggal);
         return $d && $d->format('Y-m-d') === $tanggal;
+    }
+    //helper: cek apakah kontrak ini masih punya pengajuan pengakhiran yang pending
+    private function adaPengajuanPending(int $idPenyewa, int $idKontrakSewa): bool
+    {
+        foreach ($this->pengakhiran->getByPenyewa($idPenyewa) as $p) {
+            if ((int) $p['id_kontrak_sewa'] === $idKontrakSewa
+                && $p['status_pengakhiran'] === 'pending') {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    //helper: cek apakah unit di pengajuan ini milik pemilik yang sedang login
+    private function milikPemilikLogin(array $data): bool
+    {
+        $unit = $this->kontrakan->getById((int) $data['id_kontrakan']);
+
+        return $unit && (int) $unit['id_user_pemilik'] === (int) $_SESSION['id_user'];
     }
 }

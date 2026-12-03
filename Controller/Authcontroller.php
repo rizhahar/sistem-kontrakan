@@ -1,6 +1,6 @@
 <?php
 
-require_once __DIR__ . '/../model/User.php';
+require_once __DIR__ . '/../Model/User.php';
 require_once __DIR__ . '/../Trait/AuthTrait.php';
 
 class Authcontroller
@@ -19,21 +19,21 @@ class Authcontroller
     public function register(array $data): bool
     {
         //periksa email
-        if($this->user->getByEmail($data['data'])){
+        if($this->user->getByEmail($data['email'])){
             return false;
         }
         //role default untuk pendaftar
         $data['role'] = 'penyewa';
 
-        return $this->user->createUser($data);
+        return $this->user->registerPenyewa($data);
     }
 
     //login
     public function login(string $email, string $pw): bool
     {
-        $user = $this->user->loginUser($email, $pw);
-
-        if(!$user){
+        $user = $this->user->getByEmail($email);
+        
+        if(!$user || !password_verify($pw, $user['pw'])){
             return false;
         }
 

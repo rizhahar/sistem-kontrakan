@@ -24,7 +24,7 @@ trait AuthTrait
     //cek login user
     protected function isLogin(): bool
     {
-        return isset($_SESSION('id_user'));
+        return isset($_SESSION['id_user']);
     }
 
     //cek role pengguna

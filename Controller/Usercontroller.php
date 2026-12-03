@@ -27,7 +27,7 @@ class Usercontroller
 
         if($role === 'pemilik'){
             //langsung memanggil semua user penyewa yang sudah ada
-            $daftarPenyewa = $this->user->getByRole('penyewa');
+            $daftarPenyewa = $this->ambilByRole('penyewa');
 
             foreach($daftarPenyewa as &$penyewa){
                 unset($penyewa['pw']);
@@ -71,7 +71,7 @@ class Usercontroller
         }
 
         //ambil data dari model user
-        $users = $this->user->getByRole($role);
+        $users = $this->ambilByRole($role);
 
         //hapus pw hash sebelum dikirim ke view
         foreach($users as &$user) {
@@ -126,7 +126,7 @@ class Usercontroller
         }
 
         //cek apakah penyewa tersebut punya tunggakan atau kontrak aktif
-        if ($this->user->tunggakanAtauSewa($id, 'penyewa')){
+        if ($this->user->masihPunyaTunggakanAtauKontrak($id)){
             return [
                 'status' => false,
                 'pesan' => 'penyewa tidak dapat dihapus karena masih ada tunggakan atau kontrak sewa aktif'
@@ -156,7 +156,7 @@ class Usercontroller
             return false;
         }
 
-        if ($this->user->tunggakanAtauSewa($idUser, $role)) {
+        if ($this->user->masihPunyaTunggakanAtauKontrak($idUser)) {
             return false; 
         }
         
@@ -168,5 +168,13 @@ class Usercontroller
             session_destroy();
         }
         return $berhasil;
+    }
+
+    //helper: ambil semua user berdasarkan role
+    private function ambilByrole(string $role): array
+    {
+        $semua = $this->user->getAll();
+        $hasil = array_filter($semua, fn($u) => $u['role'] === $role);
+        return array_values($hasil);
     }
 }
