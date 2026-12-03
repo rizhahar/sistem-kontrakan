@@ -5,7 +5,7 @@ require_once __DIR__ . '/Base_model.php';
 class Tunggakan extends Base_model
 {
     protected string $table      = 'riwayat_tunggakan';
-    protected string $primaryKey = 'id_tunggakan';
+    protected string $primary_key = 'id_tunggakan';
 
     // Daftar semua tagihan menunggak & riwayat tindakannya untuk Pemilik
     public function getDaftarTunggakanPemilik(): array

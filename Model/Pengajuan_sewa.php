@@ -5,7 +5,7 @@ require_once __DIR__ . '/Base_model.php';
 class Pengajuan extends Base_model
 {
     protected string $table      = 'pengajuan_sewa';
-    protected string $primaryKey = 'id_pengajuan';
+    protected string $primary_key = 'id_pengajuan';
 
     //daftar pengajuan untuk Pemilik
     public function getAllForPemilik(): array

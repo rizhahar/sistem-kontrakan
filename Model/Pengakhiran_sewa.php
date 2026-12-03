@@ -5,7 +5,7 @@ require_once __DIR__ . '/Base_model.php';
 class PengakhiranSewa extends Base_model
 {
     protected string $table      = 'pengakhiran_sewa';
-    protected string $primaryKey = 'id_pengakhiran';
+    protected string $primary_key = 'id_pengakhiran';
 
     //daftar pengajuan pengakhiran sewa milik pemilik
     public function getAllForPemilik(): array

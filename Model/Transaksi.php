@@ -5,7 +5,7 @@ require_once __DIR__ . '/Base_model.php';
 class Transaksi extends Base_model
 {
     protected string $table      = 'transaksi';
-    protected string $primaryKey = 'id_transaksi';
+    protected string $primary_key = 'id_transaksi';
 
     // Daftar semua transaksi pembayaran untuk Pemilik (beserta tagihan terkait)
     public function getAllForPemilik(): array

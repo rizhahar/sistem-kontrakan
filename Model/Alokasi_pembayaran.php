@@ -5,7 +5,7 @@ require_once __DIR__ . '/Base_model.php';
 class AlokasiPembayaran extends Base_model
 {
     protected string $table      = 'alokasi_pembayaran';
-    protected string $primaryKey = 'id_alokasi';
+    protected string $primary_key = 'id_alokasi';
 
     // Menyimpan catatan alokasi pembayaran baru (penghubung transaksi ke tagihan)
     public function buatAlokasi(int $idTagihan, int $idTransaksi, float $nominalAlokasi): int|false

@@ -5,7 +5,7 @@ require_once __DIR__ . '/Base_model.php';
 class Tagihan extends Base_model
 {
     protected string $table      = 'tagihan';
-    protected string $primaryKey = 'id_tagihan';
+    protected string $primary_key = 'id_tagihan';
 
     // Daftar semua tagihan untuk Pemilik lengkap dengan sisa tagihan
     public function getAllForPemilik(): array

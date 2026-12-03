@@ -5,7 +5,7 @@ require_once __DIR__ . '/Base_model.php';
 class Notifikasi extends Base_model
 {
     protected string $table      = 'notifikasi';
-    protected string $primaryKey = 'id_notifikasi';
+    protected string $primary_key = 'id_notifikasi';
 
     // Mengirim notifikasi baru (keterangan: 'untuk_pemilik' atau 'untuk_penyewa' / kategori modul)
     public function kirimNotifikasi(array $data): int|false
