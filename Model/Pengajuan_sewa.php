@@ -1,4 +1,3 @@
-
 <?php
 
 require_once __DIR__ . '/Base_model.php';
@@ -8,225 +7,252 @@ class PengajuanSewa extends Base_model
     protected string $table = 'pengajuan_sewa';
     protected string $primary_key = 'id_pengajuan';
 
-
-    //membuat pengajuan sewa
     public function createPengajuan(array $data): bool
     {
         return $this->insert($data);
     }
 
-
-    //mengambil daftar riwayat pengajuan milik penyewa tertentu beserta detail unit kontrakannya
     public function getByPenyewa(int $idPenyewa): array
     {
-        $sql = "SELECT p.*, k.nama_unit, k.alamat, k.harga_sewa
-                FROM {$this->table} p
-                INNER JOIN kontrakan k ON p.id_kontrakan = k.id_kontrakan
-                WHERE p.id_user_penyewa = :id_penyewa
-                ORDER BY p.id_pengajuan DESC";
+        $query = $this->db->prepare(
+            "SELECT p.*, k.nama_unit, k.alamat, k.harga_sewa
+             FROM pengajuan_sewa p
+             JOIN kontrakan k ON k.id_kontrakan = p.id_kontrakan
+             WHERE p.id_user_penyewa = :tenant_id
+             ORDER BY p.id_pengajuan DESC"
+        );
+        $query->execute(['tenant_id' => $idPenyewa]);
 
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute(['id_penyewa' => $idPenyewa]);
-
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        return $query->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    //mengambil pengajuan berdasarkan kontrakan
-    public function getByKontrakan(int $id): array
+    public function getByPemilik(int $idPemilik): array
     {
-        $sql = "SELECT * FROM {$this->table}
-                WHERE id_kontrakan = :id";
+        $query = $this->db->prepare(
+            "SELECT p.*, k.id_user_pemilik, k.nama_unit, k.alamat, k.harga_sewa,
+                    u.nama AS nama_penyewa, u.email, u.no_hp
+             FROM pengajuan_sewa p
+             JOIN kontrakan k ON k.id_kontrakan = p.id_kontrakan
+             JOIN users u ON u.id_user = p.id_user_penyewa
+             WHERE k.id_user_pemilik = :owner_id
+             ORDER BY p.id_pengajuan DESC"
+        );
+        $query->execute(['owner_id' => $idPemilik]);
 
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute(['id' => $id]);
-
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        return $query->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    //mengambil pengajuan berdasarkan status
-    public function getByStatus(string $status): array
+    public function unitTersedia(int $idKontrakan): bool
     {
-        $sql = "SELECT * FROM {$this->table}
-                WHERE status_pengajuan = :status";
+        $query = $this->db->prepare(
+            "SELECT 1 FROM kontrakan
+             WHERE id_kontrakan = :unit_id AND status_unit = 'tersedia'
+             LIMIT 1"
+        );
+        $query->execute(['unit_id' => $idKontrakan]);
 
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute(['status' => $status]);
-
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        return $query->fetchColumn() !== false;
     }
 
+    public function pengajuanPending(int $idPenyewa): bool
+    {
+        $query = $this->db->prepare(
+            "SELECT 1 FROM pengajuan_sewa
+             WHERE id_user_penyewa = :tenant_id AND status_pengajuan = 'pending'
+             LIMIT 1"
+        );
+        $query->execute(['tenant_id' => $idPenyewa]);
 
-    //mengubah status pengajuan
-    public function updateStatus(int $id, string $status): bool {
-
-        $sql = "UPDATE {$this->table}
-                SET status_pengajuan = :status
-                WHERE {$this->primary_key} = :id";
-
-        $stmt = $this->db->prepare($sql);
-
-        return $stmt->execute([
-            'status' => $status,
-            'id' => $id
-        ]);
+        return $query->fetchColumn() !== false;
     }
 
-    //menolak pengajuan beserta alasannya
-    public function tolakPengajuan(int $id, string $alasan): bool {
-
-        $sql = "UPDATE {$this->table}
-                SET status_pengajuan = :status,
-                    alasan_penolakan = :alasan
-                WHERE {$this->primary_key} = :id";
-
-        $stmt = $this->db->prepare($sql);
-
-        return $stmt->execute([
-            'status' => 'ditolak',
-            'alasan' => $alasan,
-            'id' => $id
-        ]);
-    }
-
-    //mengambil data sewa aktif penyewa
     public function getSewaAktifPenyewa(int $idPenyewa): array|false
     {
-        $sql = "SELECT * FROM sewa 
-                WHERE id_user_penyewa = :id_penyewa 
-                AND status_kontrak = 'aktif' LIMIT 1";
+        $query = $this->db->prepare(
+            "SELECT * FROM sewa
+             WHERE id_user_penyewa = :tenant_id
+               AND status_kontrak IN ('aktif', 'pengajuan_berhenti')
+             LIMIT 1"
+        );
+        $query->execute(['tenant_id' => $idPenyewa]);
 
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute(['id_penyewa' => $idPenyewa]);
-
-        return $stmt->fetch(PDO::FETCH_ASSOC);
+        return $query->fetch(PDO::FETCH_ASSOC);
     }
 
-    //mengecek penyewa masih memiliki pengajuan yang belum diputuskan
-    public function pengajuanPending(int $id): bool
-    {
-        $sql = "SELECT 1 FROM {$this->table}
-                WHERE id_user_penyewa = :id_penyewa
-                AND status_pengajuan = 'pending' LIMIT 1";
-
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute(['id_penyewa' => $id]);
-
-        return $stmt->fetchColumn() !== false;
-    }
-
-    //mengambil detail lengkap 1 pengajuan beserta data penyewa dan unit kontrakan
     public function getDetailById(int $idPengajuan): array|false
     {
-        $sql = "SELECT p.*,
-                    u.nama AS nama_penyewa,
-                    u.email AS email_penyewa,
-                    u.no_hp AS no_hp_penyewa,
-                    k.id_user_pemilik,
-                    k.nama_unit,
-                    k.alamat AS alamat_unit,
-                    k.harga_sewa,
-                    k.status_unit
-                FROM {$this->table} p
-                INNER JOIN users u ON p.id_user_penyewa = u.id_user
-                INNER JOIN kontrakan k ON p.id_kontrakan = k.id_kontrakan
-                WHERE p.id_pengajuan = :id_pengajuan
-                LIMIT 1";
+        $query = $this->db->prepare(
+            "SELECT p.*, u.nama AS nama_penyewa, u.email AS email_penyewa,
+                    u.no_hp AS no_hp_penyewa, k.id_user_pemilik, k.nama_unit,
+                    k.alamat AS alamat_unit, k.harga_sewa, k.status_unit
+             FROM pengajuan_sewa p
+             JOIN users u ON u.id_user = p.id_user_penyewa
+             JOIN kontrakan k ON k.id_kontrakan = p.id_kontrakan
+             WHERE p.id_pengajuan = :application_id
+             LIMIT 1"
+        );
+        $query->execute(['application_id' => $idPengajuan]);
 
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute(['id_pengajuan' => $idPengajuan]);
-
-        return $stmt->fetch(PDO::FETCH_ASSOC);
+        return $query->fetch(PDO::FETCH_ASSOC);
     }
 
-    //proses setujui pengajuan
-    public function prosesSetujuiPengajuan(array $pengajuan, array $unit, array $opsiTagihan): bool
+    public function setujuiSewaBaru(int $idPengajuan, int $idPemilik): bool
     {
         try {
             $this->db->beginTransaction();
 
-            $idPengajuan = (int) $pengajuan['id_pengajuan'];
-            $idPenyewa   = (int) $pengajuan['id_user_penyewa'];
-            $idUnitBaru  = (int) $pengajuan['id_kontrakan'];
-            $tglMulai    = $pengajuan['tanggal_mulai'];
-            $durasiBulan = (int) $pengajuan['durasi'];
+            $applicationQuery = $this->db->prepare(
+                "SELECT p.*
+                 FROM pengajuan_sewa p
+                 JOIN kontrakan k ON k.id_kontrakan = p.id_kontrakan
+                 WHERE p.id_pengajuan = :application_id
+                   AND k.id_user_pemilik = :owner_id
+                   AND p.status_pengajuan = 'pending'
+                 FOR UPDATE"
+            );
+            $applicationQuery->execute([
+                'application_id' => $idPengajuan,
+                'owner_id' => $idPemilik,
+            ]);
+            $application = $applicationQuery->fetch(PDO::FETCH_ASSOC);
 
-            // Hitung tanggal berakhir berdasarkan durasi bulan
-            $tglBerakhir = date('Y-m-d', strtotime("+{$durasiBulan} months", strtotime($tglMulai)));
-
-            // A. Jika pindah unit: tutup kontrak lama & kosongkan unit lama
-            if ($pengajuan['jenis_pengajuan'] === 'pindah_unit') {
-                $sewaLama = $this->getSewaAktifPenyewa($idPenyewa);
-
-                if ($sewaLama) {
-                    $stmtTutupSewa = $this->db->prepare(
-                        "UPDATE sewa 
-                        SET status_kontrak = 'selesai', tanggal_berakhir = :tgl_berakhir 
-                        WHERE id_kontrak_sewa = :id_kontrak_sewa"
-                    );
-                    $stmtTutupSewa->execute([
-                        'tgl_berakhir'    => $tglMulai,
-                        'id_kontrak_sewa' => $sewaLama['id_kontrak_sewa']
-                    ]);
-
-                    $stmtUnitLama = $this->db->prepare(
-                        "UPDATE kontrakan SET status_unit = 'tersedia' WHERE id_kontrakan = :id_unit_lama"
-                    );
-                    $stmtUnitLama->execute(['id_unit_lama' => $sewaLama['id_kontrakan']]);
-                }
+            if (!$application || $application['jenis_pengajuan'] !== 'sewa baru') {
+                $this->db->rollBack();
+                return false;
             }
 
-            // B. Update status pengajuan menjadi 'disetujui'
-            $stmtPengajuan = $this->db->prepare(
-                "UPDATE {$this->table} SET status_pengajuan = 'disetujui' WHERE id_pengajuan = :id"
+            $unitQuery = $this->db->prepare(
+                "SELECT id_kontrakan, harga_sewa, status_unit
+                 FROM kontrakan
+                 WHERE id_kontrakan = :unit_id AND id_user_pemilik = :owner_id
+                 FOR UPDATE"
             );
-            $stmtPengajuan->execute(['id' => $idPengajuan]);
+            $unitQuery->execute([
+                'unit_id' => (int) $application['id_kontrakan'],
+                'owner_id' => $idPemilik,
+            ]);
+            $unit = $unitQuery->fetch(PDO::FETCH_ASSOC);
 
-            // C. Insert kontrak baru ke tabel 'sewa'
-            $stmtSewaBaru = $this->db->prepare(
+            if (!$unit || $unit['status_unit'] !== 'tersedia'
+                || $this->getSewaAktifPenyewa((int) $application['id_user_penyewa'])
+            ) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            $startDate = DateTimeImmutable::createFromFormat('!Y-m-d', $application['tanggal_mulai']);
+            $duration = (int) $application['durasi'];
+            if ($startDate === false || $duration < 1 || $duration > 60) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            $endDate = $startDate->modify('+' . $duration . ' months');
+            $firstPeriodEnd = $startDate->modify('+1 month')->modify('-1 day');
+            $start = $startDate->format('Y-m-d');
+            $end = $endDate->format('Y-m-d');
+
+            $contractQuery = $this->db->prepare(
                 "INSERT INTO sewa (
-                    id_pengajuan, id_kontrakan, id_user_penyewa, 
-                    tanggal_mulai, tanggal_berakhir, harga_sewa, 
-                    metode_tagihan_awal, jadwal_tagihan, tanggal_jatuh_tempo, status_kontrak
-                ) VALUES (
-                    :id_pengajuan, :id_kontrakan, :id_user_penyewa, 
-                    :tanggal_mulai, :tanggal_berakhir, :harga_sewa, 
-                    :metode_tagihan_awal, :jadwal_tagihan, :tanggal_jatuh_tempo, 'aktif'
-                )"
+                    id_pengajuan, id_kontrakan, id_user_penyewa, tanggal_mulai,
+                    tanggal_berakhir, harga_sewa, metode_tagihan_awal,
+                    jadwal_tagihan, tanggal_jatuh_tempo, status_kontrak
+                 ) VALUES (
+                    :application_id, :unit_id, :tenant_id, :start_date,
+                    :end_date, :rent_price, 'bayar_di_awal',
+                    'bulanan', :due_date, 'aktif'
+                 )"
             );
-            $stmtSewaBaru->execute([
-                'id_pengajuan'        => $idPengajuan,
-                'id_kontrakan'        => $idUnitBaru,
-                'id_user_penyewa'     => $idPenyewa,
-                'tanggal_mulai'       => $tglMulai,
-                'tanggal_berakhir'    => $tglBerakhir,
-                'harga_sewa'          => $unit['harga_sewa'],
-                'metode_tagihan_awal' => $opsiTagihan['metode_tagihan_awal'],
-                'jadwal_tagihan'      => $opsiTagihan['jadwal_tagihan'],
-                'tanggal_jatuh_tempo' => $opsiTagihan['tanggal_jatuh_tempo'],
+            $contractQuery->execute([
+                'application_id' => $idPengajuan,
+                'unit_id' => (int) $application['id_kontrakan'],
+                'tenant_id' => (int) $application['id_user_penyewa'],
+                'start_date' => $start,
+                'end_date' => $end,
+                'rent_price' => $unit['harga_sewa'],
+                'due_date' => $start,
+            ]);
+            $contractId = (int) $this->db->lastInsertId();
+
+            $billQuery = $this->db->prepare(
+                "INSERT INTO tagihan (
+                    id_kontrak_sewa, periode_mulai, periode_akhir,
+                    tanggal_jatuh_tempo, total_tagihan, status_tagihan
+                 ) VALUES (
+                    :contract_id, :period_start, :period_end,
+                    :due_date, :total, 'belum_bayar'
+                 )"
+            );
+            $billQuery->execute([
+                'contract_id' => $contractId,
+                'period_start' => $start,
+                'period_end' => $firstPeriodEnd->format('Y-m-d'),
+                'due_date' => $start,
+                'total' => $unit['harga_sewa'],
             ]);
 
-            // D. Update status kontrakan tujuan menjadi 'terisi'
-            $stmtUnitBaru = $this->db->prepare(
-                "UPDATE kontrakan SET status_unit = 'terisi' WHERE id_kontrakan = :id_unit_baru"
+            $applicationUpdate = $this->db->prepare(
+                "UPDATE pengajuan_sewa
+                 SET status_pengajuan = 'disetujui', alasan_penolakan = NULL
+                 WHERE id_pengajuan = :application_id AND status_pengajuan = 'pending'"
             );
-            $stmtUnitBaru->execute(['id_unit_baru' => $idUnitBaru]);
+            $applicationUpdate->execute(['application_id' => $idPengajuan]);
+            if ($applicationUpdate->rowCount() !== 1) {
+                throw new RuntimeException('Status pengajuan sudah berubah.');
+            }
+
+            $unitUpdate = $this->db->prepare(
+                "UPDATE kontrakan SET status_unit = 'disewa'
+                 WHERE id_kontrakan = :unit_id AND status_unit = 'tersedia'"
+            );
+            $unitUpdate->execute(['unit_id' => (int) $application['id_kontrakan']]);
+            if ($unitUpdate->rowCount() !== 1) {
+                throw new RuntimeException('Status unit sudah berubah.');
+            }
 
             $this->db->commit();
             return true;
-
-        } catch (PDOException $e) {
-            $this->db->rollBack();
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            error_log($error->getMessage());
             return false;
         }
     }
 
-
-    // Menghapus pengajuan
-    public function deletePengajuan(int $idPengajuan): bool
+    public function tolakPending(int $idPengajuan, int $idPemilik, string $alasan): bool
     {
-        $sql = "DELETE FROM {$this->table} WHERE id_pengajuan = :id_pengajuan";
-        
-        $stmt = $this->db->prepare($sql);
-        return $stmt->execute(['id_pengajuan' => $idPengajuan]);
+        $query = $this->db->prepare(
+            "UPDATE pengajuan_sewa p
+             JOIN kontrakan k ON k.id_kontrakan = p.id_kontrakan
+             SET p.status_pengajuan = 'ditolak', p.alasan_penolakan = :reason
+             WHERE p.id_pengajuan = :application_id
+               AND k.id_user_pemilik = :owner_id
+               AND p.status_pengajuan = 'pending'"
+        );
+        $query->execute([
+            'reason' => $alasan,
+            'application_id' => $idPengajuan,
+            'owner_id' => $idPemilik,
+        ]);
+
+        return $query->rowCount() === 1;
+    }
+
+    public function batalkanPending(int $idPengajuan, int $idPenyewa): bool
+    {
+        $query = $this->db->prepare(
+            "DELETE FROM pengajuan_sewa
+             WHERE id_pengajuan = :application_id
+               AND id_user_penyewa = :tenant_id
+               AND status_pengajuan = 'pending'"
+        );
+        $query->execute([
+            'application_id' => $idPengajuan,
+            'tenant_id' => $idPenyewa,
+        ]);
+
+        return $query->rowCount() === 1;
     }
 }

@@ -1,4 +1,3 @@
-
 <?php
 
 require_once __DIR__ . '/Base_model.php';
@@ -8,66 +7,27 @@ class Notifikasi extends Base_model
     protected string $table = 'notifikasi';
     protected string $primary_key = 'id_notifikasi';
 
-    // Membuat notifikasi
-    public function createNotifikasi(array $data): bool
+    // Ambil notifikasi yang ditujukan ke user sesuai role-nya.
+    public function getForUser(int $idUser, string $role): array
     {
-        return $this->insert($data);
-    }
+        $kolomId = match ($role) {
+            'pemilik' => 'id_user_pemilik',
+            'penyewa' => 'id_user_penyewa',
+            default => null,
+        };
 
-    // Mengambil semua notifikasi berdasarkan user
-    public function getByUser(int $idUser): array
-    {
-        $sql = "SELECT * FROM {$this->table}
-                WHERE id_user = :id
-                ORDER BY id_notifikasi DESC";
+        if ($kolomId === null) {
+            return [];
+        }
 
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute(['id' => $idUser]);
+        $query = $this->db->prepare(
+            "SELECT id_notifikasi, judul, pesan, status_baca, tanggal_dibuat
+             FROM {$this->table}
+             WHERE {$kolomId} = :id_user
+             ORDER BY id_notifikasi DESC"
+        );
+        $query->execute(['id_user' => $idUser]);
 
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
-    }
-
-    // Mengambil notifikasi yang belum dibaca
-    public function getUnread(int $idUser): array
-    {
-        $sql = "SELECT * FROM {$this->table}
-                WHERE id_user = :id
-                AND status_baca = 'belum_dibaca'
-                ORDER BY id_notifikasi DESC";
-
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute(['id' => $idUser]);
-
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
-    }
-
-    // Menghitung notifikasi yang belum dibaca
-    public function countUnread(int $idUser): int
-    {
-        $sql = "SELECT COUNT(*) FROM {$this->table}
-                WHERE id_user = :id
-                AND status_baca = 'belum_dibaca'";
-
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute(['id' => $idUser]);
-
-        return (int) $stmt->fetchColumn();
-    }
-
-    // Mengubah status notifikasi menjadi dibaca
-    public function markAsRead(int $id): bool
-    {
-        $sql = "UPDATE {$this->table}
-                SET status_baca = 'dibaca'
-                WHERE {$this->primary_key} = :id";
-
-        $stmt = $this->db->prepare($sql);
-        return $stmt->execute(['id' => $id]);
-    }
-
-    // Menghapus notifikasi
-    public function deleteNotifikasi(int $id): bool
-    {
-        return $this->delete($id);
+        return $query->fetchAll(PDO::FETCH_ASSOC);
     }
 }

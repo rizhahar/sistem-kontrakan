@@ -1,4 +1,3 @@
-
 <?php
 
 require_once __DIR__ . '/Base_model.php';
@@ -8,125 +7,111 @@ class Kontrakan extends Base_model
     protected string $table = 'kontrakan';
     protected string $primary_key = 'id_kontrakan';
 
-
-    // Menambahkan kontrakan
+    // Insert unit baru; Base_model membangun INSERT dari field yang diberikan.
     public function createKontrakan(array $data): bool
     {
         return $this->insert($data);
     }
 
-
-    //update kontrakan
-    public function updateKontrakan(int $id, array $data): bool
+    // Ubah field yang diizinkan, dengan syarat unit milik pemilik aktif.
+    public function updateKontrakan(int $id, int $idPemilik, array $data): bool
     {
-        $allowed = ['nama_unit', 'alamat', 'harga', 'deskripsi'];
+        $allowed = ['nama_unit', 'alamat', 'deskrip', 'harga_sewa', 'fasilitas'];
         $data = array_intersect_key($data, array_flip($allowed));
-
-        if(empty($data)){
+        if ($data === []) {
             return false;
         }
 
-        $setKolom = [];
-        foreach (array_keys($data) as $kolom){
-            $setKolom[] = "{$kolom} = :{$kolom}";
+        $assignments = [];
+        foreach (array_keys($data) as $column) {
+            $assignments[] = "{$column} = :{$column}";
         }
 
-        $setString = implode(', ', $setKolom);
+        $query = $this->db->prepare(
+            'UPDATE kontrakan SET ' . implode(', ', $assignments) .
+            ' WHERE id_kontrakan = :unit_id AND id_user_pemilik = :owner_id'
+        );
+        $data['unit_id'] = $id;
+        $data['owner_id'] = $idPemilik;
 
-        $sql = "UPDATE {$this->table} SET {$setString} WHERE id_kontrakan = :id";
-
-        $data['id'] = $id;
-        $stmt = $this->db->prepare($sql);
-
-        return $stmt->execute($data);
+        $query->execute($data);
+        return $query->rowCount() === 1;
     }
 
+    // Data ini dipakai untuk daftar unit di dashboard pemilik.
     public function getByPemilik(int $idPemilik): array
     {
-        $sql = "SELECT * FROM {$this->table} WHERE id_user = :id_pemilik";
+        $query = $this->db->prepare(
+            'SELECT * FROM kontrakan WHERE id_user_pemilik = :owner_id ORDER BY id_kontrakan DESC'
+        );
+        $query->execute(['owner_id' => $idPemilik]);
 
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute(['id_pemilik' => $idPemilik]);
-
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        return $query->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    // Mengambil kontrakan berdasarkan status
     public function getByStatus(string $status): array
     {
-        $sql = "SELECT * FROM {$this->table}
-                WHERE status_unit = :status";
+        $query = $this->db->prepare(
+            'SELECT * FROM kontrakan WHERE status_unit = :status ORDER BY nama_unit'
+        );
+        $query->execute(['status' => $status]);
 
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute(['status' => $status]);
-
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        return $query->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    // Mencari kontrakan berdasarkan nama
-    public function searchByName(string $nama): array
+    public function searchByName(string $name): array
     {
-        $sql = "SELECT * FROM {$this->table}
-                WHERE nama_unit LIKE :nama";
+        $query = $this->db->prepare(
+            'SELECT * FROM kontrakan WHERE nama_unit LIKE :name ORDER BY nama_unit'
+        );
+        $query->execute(['name' => '%' . $name . '%']);
 
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute([
-            'nama' => "%{$nama}%"
-        ]);
-
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        return $query->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    // Mengambil kontrakan berdasarkan rentang harga
-    public function getByHarga(float $min, float $max): array {
+    public function getByHarga(float $min, float $max): array
+    {
+        $query = $this->db->prepare(
+            'SELECT * FROM kontrakan WHERE harga_sewa BETWEEN :min AND :max ORDER BY harga_sewa'
+        );
+        $query->execute(['min' => $min, 'max' => $max]);
 
-        $sql = "SELECT * FROM {$this->table}
-                WHERE harga_sewa BETWEEN :min AND :max";
-
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute([
-            'min' => $min,
-            'max' => $max
-        ]);
-
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        return $query->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    // Cegah status unit yang sudah disewa diubah manual dari dashboard.
+    public function updateStatus(int $id, int $idPemilik, string $status): bool
+    {
+        $query = $this->db->prepare(
+            "UPDATE kontrakan SET status_unit = :status
+             WHERE id_kontrakan = :unit_id
+               AND id_user_pemilik = :owner_id
+               AND status_unit <> 'disewa'"
+        );
 
-    // Mengubah status kontrakan
-    public function updateStatus(int $id, string $status): bool {
-
-        $sql = "UPDATE {$this->table}
-                SET status_unit = :status
-                WHERE {$this->primary_key} = :id";
-
-        $stmt = $this->db->prepare($sql);
-
-        return $stmt->execute([
+        $query->execute([
             'status' => $status,
-            'id' => $id
+            'unit_id' => $id,
+            'owner_id' => $idPemilik,
         ]);
+        return $query->rowCount() === 1;
     }
 
-    // Mengecek apakah unit kontrakan ini sedang disewa aktif oleh penyewa tertentu
+    // Cek kontrak aktif yang memakai unit tertentu.
     public function isDitempatiPenyewa(int $idKontrakan, int $idPenyewa): bool
     {
-        $sql = "SELECT 1 FROM sewa 
-                WHERE id_kontrakan = :id_kontrakan 
-                AND id_user_penyewa = :id_penyewa 
-                AND status_sewa = 'aktif' LIMIT 1";
+        $query = $this->db->prepare(
+            "SELECT 1 FROM sewa
+             WHERE id_kontrakan = :unit_id
+               AND id_user_penyewa = :tenant_id
+               AND status_kontrak = 'aktif'
+             LIMIT 1"
+        );
+        $query->execute(['unit_id' => $idKontrakan, 'tenant_id' => $idPenyewa]);
 
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute([
-            'id_kontrakan' => $idKontrakan,
-            'id_penyewa'   => $idPenyewa
-        ]);
-
-        return $stmt->fetchColumn() !== false;
+        return $query->fetchColumn() !== false;
     }
 
-
-    // Menghapus kontrakan
     public function deleteKontrakan(int $id): bool
     {
         return $this->delete($id);

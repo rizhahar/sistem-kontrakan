@@ -1,20 +1,21 @@
 <?php
 
-require_once __DIR__ . '/../config/koneksi.php';
-
-
 //buat abstrak base modelnya
-abstract class Base_model 
+abstract class Base_model
 {
     protected PDO $db;
 
     protected string $table = '';
     protected string $primary_key = 'id';
 
-    public function __construct()
+    public function __construct(?PDO $db = null)
     {
-        $db = new database();
-        $this->db = $db->connect();
+        if ($db === null) {
+            require_once __DIR__ . '/../Config/Koneksi.php';
+            $db = (new database())->connect();
+        }
+
+        $this->db = $db;
     }
 
 
