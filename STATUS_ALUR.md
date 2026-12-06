@@ -5,26 +5,27 @@
 - Registrasi penyewa, login, session role, dan logout.
 - Pemilik membuat/mengubah unit serta mengatur status tersedia/perbaikan.
 - Penyewa mengirim dan membatalkan pengajuan yang masih pending.
-- Pemilik menerima/menolak pengajuan. Persetujuan membuat kontrak dan tagihan pertama dalam transaksi database.
+- Pemilik menerima/menolak pengajuan. Persetujuan membuat kontrak dan tagihan pertama melalui `Model/Tagihan.php` dalam transaksi database.
 - Pemilik dan penyewa dapat mengubah nama, email, dan nomor telepon dari tab profil melalui `Controller/Usercontroller.php`.
 
-## Baru tampil, belum punya aksi
+## Pembayaran yang sudah terhubung
 
-- Kontrak, tagihan, dan transaksi tampil di dashboard, tetapi datanya masih dibaca langsung oleh file `public/`. Daftar notifikasi sudah lewat `Controller/Notifikasicontroller.php` dan `Model/Notifikasi.php`.
-- Notifikasi belum dibuat otomatis saat pengajuan diproses dan belum ada aksi tandai dibaca.
-- Tombol bayar masih `disabled`; belum ada upload bukti atau verifikasi pembayaran.
-- Pengakhiran/perpanjangan kontrak belum punya form atau route.
 
+- Penyewa mengajukan pembayaran QRIS dari tab `payments` dengan memindai QR pemilik dan mengunggah bukti JPG, PNG, atau PDF (maks. 5 MB). Pilihan tunai menampilkan instruksi pembayaran langsung dan tidak mengirim pengajuan dari akun penyewa. Gambar QR ada di `public/assets/img/qris-pemilik.jpeg`.
+- Server memvalidasi kepemilikan tagihan, menghitung nominal sisa, dan membatasi satu pengajuan yang menunggu verifikasi untuk setiap tagihan. Pengajuan dan alokasi disimpan dalam satu transaksi database.
+- Pemilik dapat melihat bukti dan menerima atau menolak pembayaran dari tab `finance`. Hanya pembayaran berstatus `terverifikasi` yang dihitung sebagai pembayaran sah; tagihan berubah menjadi `lunas` setelah total alokasi terverifikasi mencapai tagihan.
+- Bukti disimpan di `storage/payment-proofs` dan hanya dapat dibaca melalui `public/bukti-pembayaran.php` oleh penyewa atau pemilik yang terkait.
+- Pembayaran tunai tidak diajukan dari akun penyewa. Setelah uang diterima langsung, pemilik mencatatnya dari tab `finance`; transaksi menjadi terverifikasi dan tagihan menjadi lunas.
+
+## Belum punya aksi
+
+- Notifikasi belum dibuat otomatis saat pengajuan atau pembayaran diproses dan belum ada aksi tandai dibaca.
+- Pengakhiran/perpanjangan kontrak dan riwayat tunggakan belum punya form atau route aktif.
 - Pengajuan pindah unit belum didukung; form dan controller hanya menerima `sewa baru`.
 - Hapus unit belum punya aksi pada halaman pemilik.
+- Pengubahan profil hanya mencakup nama, email, dan nomor telepon; ubah password dan hapus akun belum diaktifkan.
 
-## Modul dari clone yang belum ada di backend aktif
-
-Controller yang belum dipindahkan: `Sewacontroller`, `Tagihancontroller`, `Transaksicontroller`, `Alokasipembayarancontroller`, `Pengakhiransewacontroller`, dan `Riwayattunggakancontroller`.
-
-Model yang belum dipindahkan: `Sewa`, `Tagihan`, `Transaksi`, `Alokasi_pembayaran`, `Pengakhiran_sewa`, dan `Riwayat_tunggakan`. Model `User` dan controllernya sudah dipakai untuk membaca serta mengubah profil.
-
-Dampak alur: kontrak, tagihan, dan transaksi baru ditampilkan lewat SQL di `public/`; pembayaran/verifikasi, pengakhiran/perpanjangan, dan riwayat tunggakan belum punya aksi aktif. Pengubahan profil hanya mencakup nama, email, dan nomor telepon; ubah password dan hapus akun belum diaktifkan. Jangan salin modul clone mentah-mentah: sesuaikan dulu skema database dan session aktif.
+Jangan salin modul clone mentah-mentah: sesuaikan skema database dan session aktif sebelum menghubungkannya ke halaman.
 
 ## Catatan saat memakai sumber `model_REV`
 

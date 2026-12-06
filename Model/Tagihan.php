@@ -9,10 +9,60 @@ class Tagihan extends Base_model
     protected string $primary_key = 'id_tagihan';
 
 
-    // Membuat tagihan baru
+    // Menjaga nama method lama tetap bisa dipakai sambil meneruskan penyimpanan ke model tagihan.
     public function createTagihan(array $data): bool
     {
-        return $this->insert($data);
+        return $this->buatTagihan($data);
+    }
+
+    // Validasi dan simpan tagihan baru melalui satu query terparameterisasi.
+    public function buatTagihan(array $data): bool
+    {
+        // Ubah input menjadi tipe yang tepat sebelum dipakai untuk validasi dan query.
+        $idKontrak = filter_var($data['id_kontrak_sewa'] ?? null, FILTER_VALIDATE_INT);
+        $mulai = (string) ($data['periode_mulai'] ?? '');
+        $akhir = (string) ($data['periode_akhir'] ?? '');
+        $jatuhTempo = (string) ($data['tanggal_jatuh_tempo'] ?? '');
+        $total = filter_var($data['total_tagihan'] ?? null, FILTER_VALIDATE_FLOAT);
+        // Tagihan baru tidak boleh langsung dibuat lunas tanpa transaksi pembayaran.
+        $status = (string) ($data['status_tagihan'] ?? 'belum_bayar');
+
+        if ($idKontrak === false || $idKontrak < 1
+            || !$this->tanggalValid($mulai)
+            || !$this->tanggalValid($akhir)
+            || !$this->tanggalValid($jatuhTempo)
+            || $akhir < $mulai
+            || $total === false || $total <= 0
+            || $status !== 'belum_bayar'
+        ) {
+            return false;
+        }
+
+        $stmt = $this->db->prepare(
+            'INSERT INTO tagihan (
+                id_kontrak_sewa, periode_mulai, periode_akhir,
+                tanggal_jatuh_tempo, total_tagihan, status_tagihan
+             ) VALUES (
+                :contract_id, :period_start, :period_end,
+                :due_date, :total, :status
+             )'
+        );
+
+        return $stmt->execute([
+            'contract_id' => $idKontrak,
+            'period_start' => $mulai,
+            'period_end' => $akhir,
+            'due_date' => $jatuhTempo,
+            'total' => $total,
+            'status' => $status,
+        ]);
+    }
+
+    // Terima hanya tanggal kalender valid dengan format yang dipakai database.
+    private function tanggalValid(string $tanggal): bool
+    {
+        $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $tanggal);
+        return $parsed !== false && $parsed->format('Y-m-d') === $tanggal;
     }
 
 
@@ -129,6 +179,25 @@ public function getByPenyewa(int $idPenyewa): array
 }
 
 
+// Ambil pemilik dan penyewa yang terkait untuk validasi hak akses.
+public function getDetailTagihan(int $idTagihan): array|false
+{
+    $stmt = $this->db->prepare(
+        'SELECT t.*, s.id_user_penyewa, s.id_kontrakan,
+                k.id_user_pemilik, k.nama_unit,
+                u.nama AS nama_penyewa
+         FROM tagihan t
+         JOIN sewa s ON s.id_kontrak_sewa = t.id_kontrak_sewa
+         JOIN kontrakan k ON k.id_kontrakan = s.id_kontrakan
+         LEFT JOIN users u ON u.id_user = s.id_user_penyewa
+         WHERE t.id_tagihan = :id
+         LIMIT 1'
+    );
+    $stmt->execute(['id' => $idTagihan]);
+
+    return $stmt->fetch(PDO::FETCH_ASSOC);
+}
+
 // Mengambil ringkasan tagihan penyewa
 public function getRingkasanByPenyewa(int $idPenyewa): array
 {
@@ -155,10 +224,12 @@ public function getRingkasanByPenyewa(int $idPenyewa): array
                 ON s.id_kontrakan = k.id_kontrakan
             LEFT JOIN (
                 SELECT
-                    id_tagihan,
-                    SUM(nominal_alokasi) AS total_dibayar
-                FROM alokasi_pembayaran
-                GROUP BY id_tagihan
+                    a.id_tagihan,
+                    SUM(a.nominal_alokasi) AS total_dibayar
+                FROM alokasi_pembayaran a
+                JOIN transaksi tr ON tr.id_transaksi = a.id_transaksi
+                WHERE tr.status_transaksi = 'terverifikasi'
+                GROUP BY a.id_tagihan
             ) a
                 ON t.id_tagihan = a.id_tagihan
             WHERE s.id_user_penyewa = :id

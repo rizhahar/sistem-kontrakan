@@ -1,5 +1,6 @@
 <?php
-session_start();
+require_once __DIR__ . '/../Controller/Authcontroller.php';
+$auth = new Authcontroller(); // Session dimulai oleh controller tanpa membuka koneksi database.
 
 if (
     $_SERVER['REQUEST_METHOD'] !== 'POST' ||
@@ -10,22 +11,11 @@ if (
     exit('Permintaan logout tidak valid.');
 }
 
-$_SESSION = [];
-
-if (ini_get('session.use_cookies')) {
-    $params = session_get_cookie_params();
-    setcookie(
-        session_name(),
-        '',
-        time() - 42000,
-        $params['path'],
-        $params['domain'],
-        $params['secure'],
-        $params['httponly']
-    );
+// Pemusnahan session dan cookie dikerjakan oleh Authcontroller::logout().
+if (!$auth->logout()) {
+    http_response_code(500);
+    exit('Sesi tidak dapat diakhiri.');
 }
-
-session_destroy();
 
 header('Location: index.php?page=login');
 exit;

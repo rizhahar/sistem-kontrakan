@@ -1,0 +1,222 @@
+<?php
+/** @var array<string, mixed> $dashboardData Data tagihan dan transaksi dari controller. */
+/** @var callable $money Formatter nominal dari template induk. */
+/** @var callable $e Fungsi escape dari template induk. */
+/** @var callable $date Formatter tanggal dari template induk. */
+/** @var callable $statusClass Formatter status dari template induk. */
+/** @var string $csrfToken Token keamanan formulir. */
+?>
+
+<section class="stat-grid finance-stats">
+    <article class="stat-card">
+        <span class="stat-icon icon-blue">▤</span>
+        <div>
+            <span class="stat-label">Total tagihan</span>
+            <strong><?= count($dashboardData['bills']) ?></strong>
+            <small>Seluruh periode</small>
+        </div>
+    </article>
+    <article class="stat-card">
+        <span class="stat-icon icon-green">✓</span>
+        <div>
+            <span class="stat-label">Transaksi tercatat</span>
+            <strong><?= count($dashboardData['transactions']) ?></strong>
+            <small>Riwayat pembayaran</small>
+        </div>
+    </article>
+    <article class="stat-card">
+        <span class="stat-icon icon-red">Rp</span>
+        <div>
+            <span class="stat-label">Belum lunas</span>
+            <strong class="stat-money"><?= $money($dashboardData['stats']['outstanding']) ?></strong>
+            <small>Tagihan tertunda</small>
+        </div>
+    </article>
+</section>
+
+<section class="panel finance-panel">
+    <div class="panel-heading">
+        <div>
+            <h2>Tagihan penyewa</h2>
+            <p>Status dan tanggal jatuh tempo tagihan.</p>
+        </div>
+    </div>
+
+    <?php if (!$dashboardData['bills']): ?>
+        <div class="empty-state">
+            <span>Rp</span>
+            <strong>Belum ada tagihan</strong>
+            <p>Data tagihan kontrak akan tampil di sini.</p>
+        </div>
+    <?php else: ?>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Penyewa</th>
+                        <th>Unit</th>
+                        <th>Periode</th>
+                        <th>Jatuh tempo</th>
+                        <th>Jumlah</th>
+                        <th>Status</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($dashboardData['bills'] as $bill): ?>
+                        <?php
+                        $sisaTagihan = max(
+                            0,
+                            (float) $bill['total_tagihan'] - (float) ($bill['total_terbayar'] ?? 0)
+                        );
+                        ?>
+                        <tr>
+                            <td><strong><?= $e($bill['nama_penyewa'] ?: 'Penyewa') ?></strong></td>
+                            <td><?= $e($bill['nama_unit']) ?></td>
+                            <td>
+                                <?= $date($bill['periode_mulai']) ?>
+                                <small>s/d <?= $date($bill['periode_akhir']) ?></small>
+                            </td>
+                            <td><?= $date($bill['tanggal_jatuh_tempo']) ?></td>
+                            <td>
+                                <strong><?= $money($bill['total_tagihan']) ?></strong>
+                                <small>Sisa <?= $money($sisaTagihan) ?></small>
+                            </td>
+                            <td>
+                                <span class="status <?= $statusClass($bill['status_tagihan']) ?>">
+                                    <?= $e(str_replace('_', ' ', $bill['status_tagihan'])) ?>
+                                </span>
+                            </td>
+                            <td>
+                                <?php if ($bill['status_tagihan'] !== 'lunas' && empty($bill['ada_pending']) && $sisaTagihan > 0): ?>
+                                    <?php /* Pemilik mencatat tunai hanya setelah uang diterima langsung. */ ?>
+                                    <form
+                                        method="post"
+                                        action="?tab=finance"
+                                        onsubmit="return confirm('Pastikan uang tunai sudah diterima. Catat pembayaran ini?')"
+                                    >
+                                        <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
+                                        <input type="hidden" name="action" value="record_cash">
+                                        <input type="hidden" name="id_tagihan" value="<?= (int) $bill['id_tagihan'] ?>">
+                                        <input
+                                            type="hidden"
+                                            name="nominal"
+                                            value="<?= $e(number_format($sisaTagihan, 2, '.', '')) ?>"
+                                        >
+                                        <button class="button button-primary button-small" type="submit">
+                                            Catat cash
+                                        </button>
+                                    </form>
+                                <?php elseif (!empty($bill['ada_pending'])): ?>
+                                    <small>Selesaikan verifikasi yang tertunda dahulu.</small>
+                                <?php else: ?>
+                                    —
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</section>
+
+<section class="panel finance-panel">
+    <div class="panel-heading">
+        <div>
+            <h2>Riwayat pembayaran</h2>
+            <p>Transaksi yang dicatat oleh penyewa.</p>
+        </div>
+    </div>
+
+    <?php if (!$dashboardData['transactions']): ?>
+        <div class="empty-state">
+            <span>↗</span>
+            <strong>Belum ada transaksi</strong>
+            <p>Transaksi pembayaran akan tampil di sini.</p>
+        </div>
+    <?php else: ?>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Penyewa</th>
+                        <th>Tanggal</th>
+                        <th>Metode</th>
+                        <th>Nominal</th>
+                        <th>Bukti</th>
+                        <th>Status</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($dashboardData['transactions'] as $transaction): ?>
+                        <tr>
+                            <td><?= $e($transaction['nama_penyewa'] ?: 'Penyewa') ?></td>
+                            <td><?= $date($transaction['tanggal_bayar']) ?></td>
+                            <td><?= $e($transaction['metode_pembayaran']) ?></td>
+                            <td><strong><?= $money($transaction['nominal']) ?></strong></td>
+                            <td>
+                                <?php
+                                $buktiValid = preg_match(
+                                    '#^storage/payment-proofs/[a-f0-9]{32}\.(jpg|png|pdf)$#',
+                                    (string) $transaction['bukti_pembayaran']
+                                ) === 1;
+                                ?>
+                                <?php if ($buktiValid): ?>
+                                    <a
+                                        href="../bukti-pembayaran.php?id=<?= (int) $transaction['id_transaksi'] ?>"
+                                        target="_blank"
+                                        rel="noopener"
+                                    >
+                                        Lihat bukti
+                                    </a>
+                                <?php else: ?>
+                                    —
+                                <?php endif; ?>
+                            </td>
+                            <td>
+                                <span class="status <?= $statusClass($transaction['status_transaksi']) ?>">
+                                    <?= $e(str_replace('_', ' ', $transaction['status_transaksi'])) ?>
+                                </span>
+                            </td>
+                            <td>
+                                <?php if ($transaction['status_transaksi'] === 'menunggu_verifikasi'): ?>
+                                    <?php /* Hanya transaksi pending yang bisa diputuskan pemilik. */ ?>
+                                    <form method="post" action="?tab=finance" class="inline-actions">
+                                        <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
+                                        <input type="hidden" name="action" value="verify_payment">
+                                        <input
+                                            type="hidden"
+                                            name="id_transaksi"
+                                            value="<?= (int) $transaction['id_transaksi'] ?>"
+                                        >
+                                        <button
+                                            class="button button-primary button-small"
+                                            type="submit"
+                                            name="keputusan"
+                                            value="terima"
+                                        >
+                                            Terima
+                                        </button>
+                                        <button
+                                            class="button button-quiet button-small"
+                                            type="submit"
+                                            name="keputusan"
+                                            value="tolak"
+                                            onclick="return confirm('Tolak bukti pembayaran ini?')"
+                                        >
+                                            Tolak
+                                        </button>
+                                    </form>
+                                <?php else: ?>
+                                    —
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</section>

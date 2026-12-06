@@ -99,7 +99,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// 5. Siapkan helper escaping dan tampilkan view form.
+// 5. Siapkan helper escaping lalu tampilkan view form dari folder khusus formulir.
 $e = static fn($value): string => htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
 $csrfToken = $e($_SESSION['csrf_token']);
-require __DIR__ . '/../../views/navigasi/unit-form.php';
+require __DIR__ . '/../../views/forms/unit-form.php';

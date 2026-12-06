@@ -7,13 +7,23 @@ class Authcontroller
 {
     use AuthTrait;
 
-    private User $user;
+    private ?User $user = null;
+    private ?PDO $pdo;
     private array $errors = [];
 
-    public function __construct(PDO $pdo)
+    public function __construct(?PDO $pdo = null)
     {
         $this->startSession();
-        $this->user = new User($pdo);
+        $this->pdo = $pdo;
+        if ($pdo !== null) {
+            $this->user = new User($pdo);
+        }
+    }
+
+    // Model user dibuat saat dibutuhkan agar logout tidak bergantung pada database.
+    private function userModel(): User
+    {
+        return $this->user ??= new User($this->pdo);
     }
 
     public function register(array $data): bool
@@ -52,13 +62,13 @@ class Authcontroller
             return false;
         }
 
-        if ($this->user->findByEmail($email) !== null) {
+        if ($this->userModel()->findByEmail($email) !== null) {
             $this->errors[] = 'Email sudah terdaftar.';
             return false;
         }
 
         // Registrasi publik hanya membuat akun penyewa.
-        $this->user->createUser([
+        $this->userModel()->createUser([
             'nama' => $nama,
             'email' => $email,
             'no_hp' => $noHp,
@@ -91,7 +101,7 @@ class Authcontroller
             return ['errors' => $errors, 'message' => ''];
         }
 
-        $user = $this->user->findByEmail($email);
+        $user = $this->userModel()->findByEmail($email);
         if ($user === null) {
             return ['errors' => ['Akun dengan email tersebut tidak ditemukan.'], 'message' => ''];
         }
@@ -114,7 +124,7 @@ class Authcontroller
             return false;
         }
 
-        $user = $this->user->findByEmail($email);
+        $user = $this->userModel()->findByEmail($email);
         if ($user === null || !$user->verifyPassword($pw)) {
             $this->errors[] = 'Email atau password salah.';
             return false;
@@ -132,6 +142,20 @@ class Authcontroller
 
     public function logout(): bool
     {
+        // Hapus cookie session juga supaya browser tidak mengirim ID session lama.
+        if (session_status() === PHP_SESSION_ACTIVE && ini_get('session.use_cookies')) {
+            $params = session_get_cookie_params();
+            setcookie(
+                session_name(),
+                '',
+                time() - 42000,
+                $params['path'],
+                $params['domain'],
+                $params['secure'],
+                $params['httponly']
+            );
+        }
+
         return $this->destroySession();
     }
 
@@ -142,6 +166,11 @@ class Authcontroller
 
     public function currentUser(): array
     {
+        // Hanya kembalikan session dengan role yang memang didukung aplikasi.
+        if (!$this->checkRole('pemilik') && !$this->checkRole('penyewa')) {
+            return [];
+        }
+
         return $this->getUserSession();
     }
 

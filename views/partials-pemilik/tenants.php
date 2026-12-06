@@ -1,0 +1,53 @@
+<?php
+/** @var array<string, mixed> $dashboardData Data penyewa yang disiapkan controller dashboard. */
+/** @var callable $e Fungsi escape dari template induk. */
+/** @var callable $statusClass Formatter status dari template induk. */
+?>
+
+<section class="panel">
+    <div class="panel-heading">
+        <div>
+            <h2>Penyewa kontrakan</h2>
+            <p>Kontak penyewa yang memiliki kontrak pada unitmu.</p>
+        </div>
+        <span class="table-count"><?= count($dashboardData['tenants']) ?> penyewa</span>
+    </div>
+
+    <?php if (!$dashboardData['tenants']): ?>
+        <div class="empty-state">
+            <span>♙</span>
+            <strong>Belum ada data penyewa</strong>
+            <p>Data penyewa akan terisi setelah pengajuan sewa disetujui.</p>
+        </div>
+    <?php else: ?>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Nama penyewa</th>
+                        <th>Kontak</th>
+                        <th>Unit</th>
+                        <th>Status kontrak</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($dashboardData['tenants'] as $tenant): ?>
+                        <tr>
+                            <td><strong><?= $e($tenant['nama']) ?></strong></td>
+                            <td>
+                                <?= $e($tenant['email']) ?>
+                                <small><?= $e($tenant['no_hp']) ?></small>
+                            </td>
+                            <td><?= $e($tenant['nama_unit']) ?></td>
+                            <td>
+                                <span class="status <?= $statusClass($tenant['status_kontrak']) ?>">
+                                    <?= $e(str_replace('_', ' ', $tenant['status_kontrak'])) ?>
+                                </span>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</section>

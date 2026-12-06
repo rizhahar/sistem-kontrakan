@@ -1,0 +1,124 @@
+<?php
+/** @var array<string, mixed> $dashboardData Data dashboard yang disiapkan controller. */
+/** @var callable $e Fungsi escape dari template induk. */
+/** @var callable $money Formatter nominal dari template induk. */
+/** @var callable $statusClass Formatter status dari template induk. */
+/** @var string $csrfToken Token keamanan formulir. */
+?>
+                <div class="section-toolbar">
+                    <div>
+                        <h2>Semua unit kontrakan</h2>
+                        <p><span id="unit-count"><?= count($dashboardData['units']) ?></span> unit terdaftar pada akun ini.</p>
+                    </div>
+                    <a class="button button-primary" href="unit-form.php?mode=add">+ Tambah unit</a>
+                </div>
+
+                <section class="block-gallery" aria-labelledby="block-gallery-title">
+                    <div class="block-gallery-heading">
+                        <div>
+                            <span class="eyebrow">FOTO AREA BERSAMA</span>
+                            <h2 id="block-gallery-title">Blok kontrakan</h2>
+                            <p>Gambaran area dan lorong blok, bukan foto masing-masing unit.</p>
+                        </div>
+                    </div>
+                    <div class="block-gallery-grid">
+                        <figure class="block-photo">
+                            <img src="../assets/img/Unit%20Blok%20A.jpeg" alt="Lorong dan pintu unit pada Blok A" loading="lazy" decoding="async">
+                            <figcaption>Blok A</figcaption>
+                        </figure>
+                        <figure class="block-photo">
+                            <img src="../assets/img/Unit%20Blok%20B.jpeg" alt="Deretan unit dan area parkir di Blok B" loading="lazy" decoding="async">
+                            <figcaption>Blok B</figcaption>
+                        </figure>
+                        <figure class="block-photo">
+                            <img src="../assets/img/Unit%20Blok%20C.jpeg" alt="Tampak luar Blok C dengan halaman bersama" loading="lazy" decoding="async">
+                            <figcaption>Blok C</figcaption>
+                        </figure>
+                    </div>
+                </section>
+
+                <?php if (!$dashboardData['units']): ?>
+                    <div class="panel empty-state" id="unit-empty-state">
+                        <span>⌂</span>
+                        <strong>Belum ada unit kontrakan</strong>
+                        <p>Tambahkan unit untuk mengisi nama, harga, fasilitas, dan deskripsinya.</p>
+                    </div>
+                <?php endif; ?>
+
+                <div class="unit-grid" id="owner-unit-grid">
+                    <?php foreach ($dashboardData['units'] as $unit): ?>
+                        <article class="unit-card" data-unit-card
+                            data-unit-id="<?= (int) $unit['id_kontrakan'] ?>"
+                            data-unit-name="<?= $e($unit['nama_unit']) ?>"
+                            data-unit-address="<?= $e($unit['alamat']) ?>"
+                            data-unit-description="<?= $e($unit['deskrip'] ?? '') ?>"
+                            data-unit-price="<?= $e($unit['harga_sewa']) ?>"
+                            data-unit-facilities="<?= $e($unit['fasilitas'] ?? '') ?>">
+                            <div class="unit-cover">
+                                <span class="cover-house">⌂</span>
+                                <span class="status <?= $statusClass($unit['status_unit']) ?>"><?= $e($unit['status_unit']) ?></span>
+                            </div>
+                            <div class="unit-card-body">
+                                <h3 data-unit-name-text><?= $e($unit['nama_unit']) ?></h3>
+                                <p class="unit-address" data-unit-address-text>⌖ <?= $e($unit['alamat']) ?></p>
+                                <strong class="unit-price"><span data-unit-price-text><?= $money($unit['harga_sewa']) ?></span><small> / bulan</small></strong>
+                                <p class="unit-description" data-unit-description-text><?= $e($unit['deskrip'] ?: 'Deskripsi unit belum diisi.') ?></p>
+                                <div class="facility-text">
+                                    <span>Fasilitas</span>
+                                    <p data-unit-facilities-text>
+                                        <?= $e($unit['fasilitas'] ?: 'Belum ada detail fasilitas.') ?>
+                                    </p>
+                                </div>
+                                <details class="unit-details">
+                                    <summary>Lihat detail unit</summary>
+                                    <dl>
+                                        <div>
+                                            <dt>Nama unit</dt>
+                                            <dd data-unit-detail-name><?= $e($unit['nama_unit']) ?></dd>
+                                        </div>
+                                        <div>
+                                            <dt>Alamat</dt>
+                                            <dd data-unit-detail-address><?= $e($unit['alamat']) ?></dd>
+                                        </div>
+                                        <div>
+                                            <dt>Deskripsi</dt>
+                                            <dd data-unit-detail-description>
+                                                <?= $e($unit['deskrip'] ?: 'Deskripsi unit belum diisi.') ?>
+                                            </dd>
+                                        </div>
+                                        <div>
+                                            <dt>Fasilitas</dt>
+                                            <dd data-unit-detail-facilities>
+                                                <?= $e($unit['fasilitas'] ?: 'Belum ada detail fasilitas.') ?>
+                                            </dd>
+                                        </div>
+                                    </dl>
+                                </details>
+                                <div class="card-actions">
+                                    <a
+                                        class="button button-outline button-small"
+                                        href="unit-form.php?mode=edit&id=<?= (int) $unit['id_kontrakan'] ?>"
+                                    >
+                                        Ubah informasi
+                                    </a>
+                                    <form method="post" action="?tab=units" class="unit-status-form">
+                                        <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
+                                        <input type="hidden" name="action" value="unit_status">
+                                        <input type="hidden" name="unit_id" value="<?= (int) $unit['id_kontrakan'] ?>">
+                                        <?php if (($unit['status_unit'] ?? '') === 'disewa'): ?>
+                                            <span class="form-help">Status disewa mengikuti kontrak aktif.</span>
+                                        <?php else: ?>
+                                            <label class="visually-hidden" for="unit-status-<?= (int) $unit['id_kontrakan'] ?>">Status unit</label>
+                                            <select id="unit-status-<?= (int) $unit['id_kontrakan'] ?>" name="status_unit">
+                                                <option value="tersedia" <?= $unit['status_unit'] === 'tersedia' ? 'selected' : '' ?>>Tersedia</option>
+                                                <option value="perbaikan" <?= $unit['status_unit'] === 'perbaikan' ? 'selected' : '' ?>>Perbaikan</option>
+                                            </select>
+                                            <button class="button button-outline button-small" type="submit">Simpan status</button>
+                                        <?php endif; ?>
+                                    </form>
+                                </div>
+                            </div>
+                        </article>
+                    <?php endforeach; ?>
+                </div>
+                <div class="prototype-note"><strong>Catatan:</strong> Data unit tersimpan di database dan unit berstatus tersedia dapat dilihat serta diajukan oleh penyewa.</div>

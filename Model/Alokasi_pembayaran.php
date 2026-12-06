@@ -29,27 +29,56 @@ class AlokasiPembayaran extends Base_model
     }
 
 
-    // Mengambil alokasi berdasarkan transaksi
+    // Mengambil alokasi berdasarkan transaksi beserta total tagihannya.
     public function getByTransaksi(int $id): array
     {
-        $sql = "SELECT * FROM {$this->table}
-                WHERE id_transaksi = :id";
-
-        $stmt = $this->db->prepare($sql);
+        $stmt = $this->db->prepare(
+            'SELECT a.*, t.total_tagihan
+             FROM alokasi_pembayaran a
+             JOIN tagihan t ON t.id_tagihan = a.id_tagihan
+             WHERE a.id_transaksi = :id'
+        );
         $stmt->execute(['id' => $id]);
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
 
-    // Menghitung total alokasi berdasarkan tagihan
+    // Menghitung hanya pembayaran yang sudah diverifikasi pemilik.
+    public function getTotalTerbayarTagihan(int $id): float
+    {
+        $stmt = $this->db->prepare(
+            "SELECT COALESCE(SUM(a.nominal_alokasi), 0)
+             FROM alokasi_pembayaran a
+             JOIN transaksi t ON t.id_transaksi = a.id_transaksi
+             WHERE a.id_tagihan = :id AND t.status_transaksi = 'terverifikasi'"
+        );
+        $stmt->execute(['id' => $id]);
+
+        return (float) $stmt->fetchColumn();
+    }
+
+    // Bernilai true jika tagihan sudah memiliki pengajuan yang belum diputuskan pemilik.
+    public function adaTransaksiPendingUntukTagihan(int $id): bool
+    {
+        $stmt = $this->db->prepare(
+            "SELECT EXISTS (
+                SELECT 1 FROM alokasi_pembayaran a
+                JOIN transaksi t ON t.id_transaksi = a.id_transaksi
+                WHERE a.id_tagihan = :id AND t.status_transaksi = 'menunggu_verifikasi'
+             )"
+        );
+        $stmt->execute(['id' => $id]);
+
+        return (bool) $stmt->fetchColumn();
+    }
+
+    // Menghitung seluruh alokasi, termasuk yang belum diverifikasi.
     public function getTotalAlokasi(int $id): float
     {
-        $sql = "SELECT SUM(nominal_alokasi)
-                FROM {$this->table}
-                WHERE id_tagihan = :id";
-
-        $stmt = $this->db->prepare($sql);
+        $stmt = $this->db->prepare(
+            'SELECT COALESCE(SUM(nominal_alokasi), 0) FROM alokasi_pembayaran WHERE id_tagihan = :id'
+        );
         $stmt->execute(['id' => $id]);
 
         return (float) $stmt->fetchColumn();

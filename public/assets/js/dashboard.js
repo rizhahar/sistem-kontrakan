@@ -55,3 +55,40 @@ if (dashboardShell && dashboardSidebar && sidebarToggle && sidebarBackdrop) {
     renderSidebar();
 }
 
+// Tampilkan panel sesuai metode; bukti hanya wajib untuk pembayaran QRIS.
+document.querySelectorAll("[data-payment-form]").forEach((form) => {
+    const methodField = form.querySelector("[data-payment-method]");
+    const qrisPanel = form.querySelector("[data-qris-panel]");
+    const cashPanel = form.querySelector("[data-cash-panel]");
+    const qrisFields = form.querySelector("[data-qris-only]");
+    const qrisSubmit = form.querySelector("[data-qris-submit]");
+    const paymentFields = form.querySelectorAll("[data-payment-field]");
+
+    if (!methodField || !qrisPanel || !cashPanel || !qrisFields || !qrisSubmit) {
+        return;
+    }
+
+    // QRIS menampilkan gambar dan mewajibkan bukti; tunai hanya memberi instruksi.
+    function updatePaymentMethod() {
+        const isQris = methodField.value === "qris";
+        qrisPanel.hidden = !isQris;
+        cashPanel.hidden = isQris;
+        qrisFields.hidden = !isQris;
+        qrisSubmit.hidden = !isQris;
+
+        paymentFields.forEach((field) => {
+            field.disabled = !isQris;
+            field.required = isQris;
+        });
+    }
+
+    methodField.addEventListener("change", updatePaymentMethod);
+    form.addEventListener("submit", (event) => {
+        if (methodField.value !== "qris") {
+            event.preventDefault();
+        }
+    });
+
+    updatePaymentMethod();
+});
+

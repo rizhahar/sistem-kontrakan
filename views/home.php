@@ -51,17 +51,49 @@
                             <a class="button button-outline" href="index.php?page=registrasi">Daftar akun penyewa</a>
                         <?php endif; ?>
                     </div>
-                    <div class="scope-note"><span class="scope-icon">✓</span><span>Dibuat khusus untuk pengelolaan kontrakan ini, bukan marketplace properti.</span></div>
+                    <div class="scope-note">
+                        <span class="scope-icon">✓</span>
+                        <span>Dibuat khusus untuk pengelolaan kontrakan ini, bukan marketplace properti.</span>
+                    </div>
                 </div>
                 <div class="hero-visual" aria-hidden="true">
                     <div class="visual-orbit orbit-one"></div>
                     <div class="visual-orbit orbit-two"></div>
                     <div class="visual-house-card">
-                        <div class="house-scene"><span class="scene-sun"></span><span class="scene-cloud cloud-one"></span><span class="scene-cloud cloud-two"></span><div class="scene-house"><span class="scene-window"></span><span class="scene-door"></span><span class="scene-window"></span></div><span class="scene-ground"></span></div>
-                        <div class="visual-caption"><span class="caption-icon">⌂</span><span><strong>Kontrakan terkelola</strong><small>Unit · Penyewa · Pembayaran</small></span><span class="caption-check">✓</span></div>
+                        <div class="house-scene">
+                            <span class="scene-sun"></span>
+                            <span class="scene-cloud cloud-one"></span>
+                            <span class="scene-cloud cloud-two"></span>
+                            <div class="scene-house">
+                                <span class="scene-window"></span>
+                                <span class="scene-door"></span>
+                                <span class="scene-window"></span>
+                            </div>
+                            <span class="scene-ground"></span>
+                        </div>
+                        <div class="visual-caption">
+                            <span class="caption-icon">⌂</span>
+                            <span>
+                                <strong>Kontrakan terkelola</strong>
+                                <small>Unit · Penyewa · Pembayaran</small>
+                            </span>
+                            <span class="caption-check">✓</span>
+                        </div>
                     </div>
-                    <div class="float-card float-contract"><span class="float-icon">▤</span><span><strong>Kontrak</strong><small>Tercatat rapi</small></span></div>
-                    <div class="float-card float-payment"><span class="float-icon">Rp</span><span><strong>Pembayaran</strong><small>Mudah dipantau</small></span></div>
+                    <div class="float-card float-contract">
+                        <span class="float-icon">▤</span>
+                        <span>
+                            <strong>Kontrak</strong>
+                            <small>Tercatat rapi</small>
+                        </span>
+                    </div>
+                    <div class="float-card float-payment">
+                        <span class="float-icon">Rp</span>
+                        <span>
+                            <strong>Pembayaran</strong>
+                            <small>Mudah dipantau</small>
+                        </span>
+                    </div>
                 </div>
             </div>
         </section>
@@ -75,22 +107,52 @@
                 </div>
                 <div class="block-preview-grid">
                     <figure class="block-preview-card">
-                        <button class="photo-zoom-button" type="button" data-photo-zoom aria-label="Perbesar foto Blok A">
-                            <img src="assets/img/Unit%20Blok%20A.jpeg" alt="Lorong dan pintu unit pada Blok A" loading="lazy" decoding="async">
+                        <button
+                            class="photo-zoom-button"
+                            type="button"
+                            data-photo-zoom
+                            aria-label="Perbesar foto Blok A"
+                        >
+                            <img
+                                src="assets/img/Unit%20Blok%20A.jpeg"
+                                alt="Lorong dan pintu unit pada Blok A"
+                                loading="lazy"
+                                decoding="async"
+                            >
                             <span class="photo-zoom-hint" aria-hidden="true">⌕ Perbesar</span>
                         </button>
                         <figcaption><strong>Blok A</strong><span>Lorong depan unit</span></figcaption>
                     </figure>
                     <figure class="block-preview-card">
-                        <button class="photo-zoom-button" type="button" data-photo-zoom aria-label="Perbesar foto Blok B">
-                            <img src="assets/img/Unit%20Blok%20B.jpeg" alt="Deretan unit dan area parkir di Blok B" loading="lazy" decoding="async">
+                        <button
+                            class="photo-zoom-button"
+                            type="button"
+                            data-photo-zoom
+                            aria-label="Perbesar foto Blok B"
+                        >
+                            <img
+                                src="assets/img/Unit%20Blok%20B.jpeg"
+                                alt="Deretan unit dan area parkir di Blok B"
+                                loading="lazy"
+                                decoding="async"
+                            >
                             <span class="photo-zoom-hint" aria-hidden="true">⌕ Perbesar</span>
                         </button>
                         <figcaption><strong>Blok B</strong><span>Deretan unit dan parkir</span></figcaption>
                     </figure>
                     <figure class="block-preview-card">
-                        <button class="photo-zoom-button" type="button" data-photo-zoom aria-label="Perbesar foto Blok C">
-                            <img src="assets/img/Unit%20Blok%20C.jpeg" alt="Tampak luar Blok C dengan halaman bersama" loading="lazy" decoding="async">
+                        <button
+                            class="photo-zoom-button"
+                            type="button"
+                            data-photo-zoom
+                            aria-label="Perbesar foto Blok C"
+                        >
+                            <img
+                                src="assets/img/Unit%20Blok%20C.jpeg"
+                                alt="Tampak luar Blok C dengan halaman bersama"
+                                loading="lazy"
+                                decoding="async"
+                            >
                             <span class="photo-zoom-hint" aria-hidden="true">⌕ Perbesar</span>
                         </button>
                         <figcaption><strong>Blok C</strong><span>Area luar dan halaman</span></figcaption>
@@ -131,12 +193,33 @@
                 <div class="section-heading">
                     <span class="section-kicker">INFORMASI KONTRAKAN</span>
                     <h2>Temukan unit yang sesuai kebutuhanmu</h2>
-                    <p>Berikut gambaran umum unit dan fasilitas kontrakan. Detail harga, ketersediaan, dan fasilitas dapat dilihat pada informasi masing-masing unit.</p>
+                    <p>
+                        Berikut gambaran umum unit dan fasilitas kontrakan. Detail harga,
+                        ketersediaan, dan fasilitas dapat dilihat pada informasi masing-masing unit.
+                    </p>
                 </div>
                 <div class="feature-grid">
-                    <article class="feature-card"><span class="feature-icon icon-blue">⌂</span><span class="feature-number">01</span><h3>Pilihan tipe unit</h3><p>Tersedia contoh unit dengan 1 hingga 2 kamar tidur, cocok untuk kebutuhan tinggal yang berbeda.</p></article>
-                    <article class="feature-card"><span class="feature-icon icon-orange">＋</span><span class="feature-number">02</span><h3>Fasilitas beragam</h3><p>Contoh fasilitas meliputi kamar mandi, dapur, area parkir, dan pilihan sumber air atau listrik yang berbeda di tiap unit.</p></article>
-                    <article class="feature-card"><span class="feature-icon icon-green">⌖</span><span class="feature-number">03</span><h3>Area kontrakan</h3><p>Galeri menampilkan suasana area bersama dan beberapa unit di Blok A, B, dan C.</p></article>
+                    <article class="feature-card">
+                        <span class="feature-icon icon-blue">⌂</span>
+                        <span class="feature-number">01</span>
+                        <h3>Pilihan tipe unit</h3>
+                        <p>Tersedia contoh unit dengan 1 hingga 2 kamar tidur, cocok untuk kebutuhan tinggal yang berbeda.</p>
+                    </article>
+                    <article class="feature-card">
+                        <span class="feature-icon icon-orange">＋</span>
+                        <span class="feature-number">02</span>
+                        <h3>Fasilitas beragam</h3>
+                        <p>
+                            Contoh fasilitas meliputi kamar mandi, dapur, area parkir, dan pilihan
+                            sumber air atau listrik yang berbeda di tiap unit.
+                        </p>
+                    </article>
+                    <article class="feature-card">
+                        <span class="feature-icon icon-green">⌖</span>
+                        <span class="feature-number">03</span>
+                        <h3>Area kontrakan</h3>
+                        <p>Galeri menampilkan suasana area bersama dan beberapa unit di Blok A, B, dan C.</p>
+                    </article>
                 </div>
                 <article class="rental-location-card" id="lokasi">
                     <span class="feature-icon icon-blue location-icon" aria-hidden="true">⌖</span>
@@ -146,7 +229,15 @@
                         <p class="location-area">Telukjambe Timur, Karawang</p>
                         <span class="location-note">Alamat contoh — bisa diganti dengan lokasi sebenarnya.</span>
                     </div>
-                    <a class="button button-outline location-link" href="https://www.google.com/maps/search/?api=1&amp;query=Jl.+Galuh+Mas+Raya+No.+45%2C+Telukjambe+Timur%2C+Karawang" target="_blank" rel="noopener noreferrer" aria-label="Lihat contoh lokasi kontrakan di Google Maps">Lihat di Google Maps <span aria-hidden="true">↗</span></a>
+                    <a
+                        class="button button-outline location-link"
+                        href="https://www.google.com/maps/search/?api=1&amp;query=Jl.+Galuh+Mas+Raya+No.+45%2C+Telukjambe+Timur%2C+Karawang"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="Lihat contoh lokasi kontrakan di Google Maps"
+                    >
+                        Lihat di Google Maps <span aria-hidden="true">↗</span>
+                    </a>
                 </article>
             </div>
         </section>
@@ -154,7 +245,10 @@
 
     <footer class="portal-footer">
         <div class="container footer-content">
-            <a class="brand" href="index.php"><span class="brand-mark">K</span><span>Kontrakan<span class="brand-accent">Ku</span></span></a>
+            <a class="brand" href="index.php">
+                <span class="brand-mark">K</span>
+                <span>Kontrakan<span class="brand-accent">Ku</span></span>
+            </a>
             <p>Sistem informasi pengelolaan kontrakan.</p>
             <span>© <?= date('Y') ?> KontrakanKu</span>
         </div>

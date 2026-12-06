@@ -1,4 +1,5 @@
 <?php
+// View form unit disimpan di forms/ agar tidak tercampur dengan komponen navigasi.
 /** @var callable $e */
 /** @var string $csrfToken */
 /** @var string $mode */

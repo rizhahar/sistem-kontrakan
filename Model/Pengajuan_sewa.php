@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/Base_model.php';
+require_once __DIR__ . '/Tagihan.php';
 
 class PengajuanSewa extends Base_model
 {
@@ -174,22 +175,19 @@ class PengajuanSewa extends Base_model
             ]);
             $contractId = (int) $this->db->lastInsertId();
 
-            $billQuery = $this->db->prepare(
-                "INSERT INTO tagihan (
-                    id_kontrak_sewa, periode_mulai, periode_akhir,
-                    tanggal_jatuh_tempo, total_tagihan, status_tagihan
-                 ) VALUES (
-                    :contract_id, :period_start, :period_end,
-                    :due_date, :total, 'belum_bayar'
-                 )"
-            );
-            $billQuery->execute([
-                'contract_id' => $contractId,
-                'period_start' => $start,
-                'period_end' => $firstPeriodEnd->format('Y-m-d'),
-                'due_date' => $start,
-                'total' => $unit['harga_sewa'],
+            // Model tagihan menyimpan tagihan pertama pada koneksi dan transaksi yang sama.
+            $tagihan = new Tagihan($this->db);
+            $tagihanDibuat = $tagihan->buatTagihan([
+                'id_kontrak_sewa' => $contractId,
+                'periode_mulai' => $start,
+                'periode_akhir' => $firstPeriodEnd->format('Y-m-d'),
+                'tanggal_jatuh_tempo' => $start,
+                'total_tagihan' => $unit['harga_sewa'],
+                'status_tagihan' => 'belum_bayar',
             ]);
+            if (!$tagihanDibuat) {
+                throw new RuntimeException('Tagihan pertama gagal dibuat.');
+            }
 
             $applicationUpdate = $this->db->prepare(
                 "UPDATE pengajuan_sewa
