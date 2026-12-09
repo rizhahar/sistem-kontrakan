@@ -48,7 +48,7 @@ class AlokasiPembayaran extends Base_model
     public function getTotalTerbayarTagihan(int $id): float
     {
         $stmt = $this->db->prepare(
-            "SELECT COALESCE(SUM(a.nominal_alokasi), 0)
+            "SELECT IFNULL(SUM(a.nominal_alokasi), 0)
              FROM alokasi_pembayaran a
              JOIN transaksi t ON t.id_transaksi = a.id_transaksi
              WHERE a.id_tagihan = :id AND t.status_transaksi = 'terverifikasi'"
@@ -77,7 +77,7 @@ class AlokasiPembayaran extends Base_model
     public function getTotalAlokasi(int $id): float
     {
         $stmt = $this->db->prepare(
-            'SELECT COALESCE(SUM(nominal_alokasi), 0) FROM alokasi_pembayaran WHERE id_tagihan = :id'
+            'SELECT IFNULL(SUM(nominal_alokasi), 0) FROM alokasi_pembayaran WHERE id_tagihan = :id'
         );
         $stmt->execute(['id' => $id]);
 

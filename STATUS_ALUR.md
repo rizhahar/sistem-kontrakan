@@ -5,8 +5,15 @@
 - Registrasi penyewa, login, session role, dan logout.
 - Pemilik membuat/mengubah unit serta mengatur status tersedia/perbaikan.
 - Penyewa mengirim dan membatalkan pengajuan yang masih pending.
-- Pemilik menerima/menolak pengajuan. Persetujuan membuat kontrak dan tagihan pertama melalui `Model/Tagihan.php` dalam transaksi database.
+- Pemilik menerima/menolak pengajuan. Saat disetujui, kontrak dan satu tagihan penuh per bulan sesuai durasi dibuat melalui `Model/Tagihan.php` dalam transaksi database.
 - Pemilik dan penyewa dapat mengubah nama, email, dan nomor telepon dari tab profil melalui `Controller/Usercontroller.php`.
+- Daftar tagihan pada dashboard pemilik dan penyewa dimuat melalui `Controller/Tagihancontroller.php`.
+
+### Jadwal tagihan sewa
+
+- Persetujuan pengajuan sewa membuat satu tagihan untuk setiap bulan durasi kontrak. Nominal setiap tagihan mengikuti `harga_sewa` unit dan jatuh tempo pada awal periode bulanan.
+- Semua tagihan dibuat langsung saat pemilik menyetujui pengajuan, termasuk tagihan yang jatuh temponya masih di masa depan.
+- Pembuatan kontrak dan seluruh tagihan menggunakan satu transaksi database. Jika satu tagihan gagal dibuat, seluruh proses dibatalkan agar tidak ada kontrak atau jadwal tagihan yang tersimpan sebagian.
 
 ## Pembayaran yang sudah terhubung
 
@@ -21,7 +28,7 @@
 
 - Notifikasi belum dibuat otomatis saat pengajuan atau pembayaran diproses dan belum ada aksi tandai dibaca.
 - Pengakhiran/perpanjangan kontrak dan riwayat tunggakan belum punya form atau route aktif.
-- Pengajuan pindah unit belum didukung; form dan controller hanya menerima `sewa baru`.
+- Aksi pembuatan tagihan manual `Tagihancontroller::buat()` belum memiliki form di dashboard; tagihan bulanan tetap dibuat otomatis saat persetujuan pengajuan.
 - Hapus unit belum punya aksi pada halaman pemilik.
 - Pengubahan profil hanya mencakup nama, email, dan nomor telepon; ubah password dan hapus akun belum diaktifkan.
 

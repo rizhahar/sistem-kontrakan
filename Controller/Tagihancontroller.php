@@ -4,7 +4,8 @@ require_once __DIR__ . '/../Model/Tagihan.php';
 require_once __DIR__ . '/../Model/Sewa.php';
 require_once __DIR__ . '/../Model/Kontrakan.php';
 require_once __DIR__ . '/../Model/Alokasi_pembayaran.php';
-require_once __DIR__ . '/../Trait/AuthTrait.php';
+// Gunakan trait bersama untuk membaca sesi login dan role dari struktur aplikasi aktif.
+require_once __DIR__ . '/../Model/AuthTrait.php';
 
 class Tagihancontroller
 {
@@ -15,13 +16,14 @@ class Tagihancontroller
     private Kontrakan $kontrakan;
     private AlokasiPembayaran $alokasi;
 
-    public function __construct()
+    public function __construct(?PDO $pdo = null)
     {
         $this->startSession();
-        $this->tagihan   = new Tagihan;
-        $this->sewa      = new Sewa;
-        $this->kontrakan = new Kontrakan;
-        $this->alokasi   = new AlokasiPembayaran;
+        // Gunakan koneksi yang sama dengan dashboard agar semua model membaca database yang sama.
+        $this->tagihan   = new Tagihan($pdo);
+        $this->sewa      = new Sewa($pdo);
+        $this->kontrakan = new Kontrakan($pdo);
+        $this->alokasi   = new AlokasiPembayaran($pdo);
     }
 
     //pemilik: daftar semua tagihan
@@ -31,9 +33,10 @@ class Tagihancontroller
             return [];
         }
 
+        // Ambil tagihan yang hanya terkait unit milik pemilik yang sedang login.
         return array_map(
             [$this, 'hitungSisa'],
-            $this->tagihan->getAllForPemilik()
+            $this->tagihan->getByPemilik($this->currentUserId())
         );
     }
 
@@ -44,9 +47,10 @@ class Tagihancontroller
             return [];
         }
 
+        // currentUserId() mengikuti struktur session aktif, bukan key session lama.
         return array_map(
             [$this, 'hitungSisa'],
-            $this->tagihan->getByPenyewa((int) $_SESSION['id_user'])
+            $this->tagihan->getByPenyewa($this->currentUserId())
         );
     }
 
@@ -62,9 +66,11 @@ class Tagihancontroller
             return false;
         }
 
-        $boleh = $this->hasRole('pemilik')
+        // Izinkan akses hanya kepada pemilik unit atau penyewa yang tercatat pada tagihan.
+        $boleh = ($this->hasRole('pemilik')
+                  && (int) $data['id_user_pemilik'] === $this->currentUserId())
               || ($this->hasRole('penyewa')
-                  && (int) $data['id_user_penyewa'] === (int) $_SESSION['id_user']);
+                  && (int) $data['id_user_penyewa'] === $this->currentUserId());
 
         return $boleh ? $this->hitungSisa($data) : false;
     }
@@ -81,8 +87,9 @@ class Tagihancontroller
             return ['status' => false, 'pesan' => 'Kontrak tidak ditemukan'];
         }
 
+        // Pastikan kontrak dan unit memang dimiliki pemilik yang sedang login.
         $unit = $this->kontrakan->getById((int) $kontrak['id_kontrakan']);
-        if (!$unit || (int) $unit['id_user_pemilik'] !== (int) $_SESSION['id_user']) {
+        if (!$unit || (int) $unit['id_user_pemilik'] !== $this->currentUserId()) {
             return ['status' => false, 'pesan' => 'Kontrak tidak ditemukan'];
         }
 
@@ -117,8 +124,8 @@ class Tagihancontroller
             return ['status' => false, 'pesan' => 'Total tagihan tidak valid'];
         }
 
-        // cegah periode tumpang tindih (misal kontrak lunas_awal sudah menagih seluruh durasi)
-        foreach ($this->tagihan->getAllForPemilik() as $t) {
+        // Periksa tagihan pemilik ini agar periode yang sama tidak ditagih dua kali.
+        foreach ($this->tagihan->getByPemilik($this->currentUserId()) as $t) {
             if ((int) $t['id_kontrak_sewa'] !== $idKontrakSewa) {
                 continue;
             }
@@ -143,10 +150,18 @@ class Tagihancontroller
     //helper: hitung total terbayar & sisa dari tabel alokasi (hanya transaksi 'terima')
     private function hitungSisa(array $tagihan): array
     {
-        $terbayar = $this->alokasi->getTotalTerbayarTagihan((int) $tagihan['id_tagihan']);
+        $idTagihan = (int) $tagihan['id_tagihan'];
+        // Gunakan agregat dari query daftar; detail tunggal menghitung nilainya langsung dari model alokasi.
+        $terbayar = array_key_exists('total_terbayar', $tagihan)
+            ? (float) $tagihan['total_terbayar']
+            : $this->alokasi->getTotalTerbayarTagihan($idTagihan);
+        $adaPending = array_key_exists('ada_pending', $tagihan)
+            ? (bool) $tagihan['ada_pending']
+            : $this->alokasi->adaTransaksiPendingUntukTagihan($idTagihan);
 
         $tagihan['total_terbayar'] = $terbayar;
-        $tagihan['sisa_tagihan']   = max(0, (float) $tagihan['total_tagihan'] - $terbayar);
+        $tagihan['sisa_tagihan'] = max(0, (float) $tagihan['total_tagihan'] - $terbayar);
+        $tagihan['ada_pending'] = $adaPending;
 
         return $tagihan;
     }

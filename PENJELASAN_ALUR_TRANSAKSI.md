@@ -12,6 +12,14 @@ Alurnya memakai pola: **tampilan → handler dashboard → controller → model/
 5. Pemilik membuka bukti lalu memilih terima atau tolak. Jika diterima, transaksi menjadi `terverifikasi` dan tagihan menjadi `lunas` setelah jumlah terverifikasi mencapai totalnya. Jika ditolak, status transaksi menjadi `ditolak` dan tagihan tetap belum lunas.
 6. Jika penyewa membayar cash langsung, pemilik memilih **Catat cash** setelah uang diterima. Sistem langsung menyimpan transaksi tunai sebagai `terverifikasi` dan melunasi tagihan.
 
+## Pembuatan tagihan bulanan saat persetujuan sewa
+
+- Ketika pemilik menyetujui pengajuan sewa baru, `Model/Pengajuan_sewa.php` membuat kontrak dan satu tagihan untuk setiap bulan dalam `durasi` kontrak.
+- Setiap tagihan bernilai penuh sesuai `harga_sewa` unit, bukan cicilan. Tanggal jatuh tempo sama dengan awal periode tagihannya.
+- Semua tagihan, termasuk yang jatuh temponya masih di masa depan, dibuat langsung saat persetujuan.
+- Kontrak dan seluruh tagihan berada dalam satu transaksi database. Jika ada tagihan yang gagal dibuat, transaksi di-rollback sehingga tidak ada kontrak/tagihan yang tersimpan sebagian.
+- Perhitungan periode mempertahankan tanggal mulai bulanan jika tersedia; untuk tanggal seperti 29–31 yang tidak tersedia di bulan tertentu, jadwal memakai hari terakhir bulan itu.
+
 ## Fungsi file dan bagian kode
 
 ### `views/partials-penyewa/payments.php` dan `views/dashboard-penyewa.php`
@@ -54,9 +62,18 @@ Alurnya memakai pola: **tampilan → handler dashboard → controller → model/
 - `Tagihan::buatTagihan()` memvalidasi ID kontrak, tanggal periode/jatuh tempo, nominal positif, dan status awal `belum_bayar`, lalu menyimpan data dengan query berparameter.
 - `createTagihan()` tetap tersedia sebagai nama lama dan meneruskan proses ke `buatTagihan()`.
 - `getTotalTerbayarTagihan()` hanya menjumlahkan alokasi transaksi terverifikasi. Bukti yang masih diperiksa atau ditolak tidak dianggap sebagai uang masuk.
+
 - `adaTransaksiPendingUntukTagihan()` dipakai untuk mencegah pengajuan ganda selama pemilik belum memutuskan.
 - `getDetailTagihan()` mengambil data tagihan sekaligus ID penyewa dan pemilik untuk validasi akses.
 
+### `Controller/Tagihancontroller.php`
+
+- `index()` dan `milikSaya()` dipanggil dashboard pemilik/penyewa untuk memuat daftar tagihan sesuai akun yang login.
+- Model tagihan menyertakan nama unit, nama penyewa (untuk pemilik), jumlah pembayaran terverifikasi, dan penanda pembayaran pending yang dibutuhkan partial finance.
+- `detail()` hanya mengizinkan pemilik unit terkait atau penyewa yang tercatat pada kontrak untuk melihat tagihan.
+- `buat()` tetap menjadi jalur pembuatan tagihan manual untuk kontrak aktif; belum ada form dashboard yang memanggilnya.
+- Controller menerima koneksi PDO dashboard dan memakai `AuthTrait::currentUserId()` agar query memakai koneksi serta struktur session aktif.
+- Tagihan rutin bulanan tetap dibuat otomatis saat persetujuan di `Model/Pengajuan_sewa.php`; dashboard hanya membaca dan menampilkan tagihan tersebut.
 
 - `views/partials-pemilik/finance.php`, `views/dashboard-pemilik.php`, dan `public/pemilik/dashboard.php`
 
@@ -82,8 +99,12 @@ Alurnya memakai pola: **tampilan → handler dashboard → controller → model/
 | `Model/Tagihan.php` | kondisi validasi | Menolak ID tidak valid, tanggal salah, periode terbalik, nominal nol/negatif, dan status awal selain `belum_bayar`. |
 | `Model/Tagihan.php` | `INSERT INTO tagihan` serta array `execute()` | Menyimpan kolom tagihan dengan parameter PDO, bukan menempelkan input ke SQL. |
 | `Model/Tagihan.php` | `tanggalValid()` | Memastikan tanggal benar-benar tanggal kalender dalam format `YYYY-MM-DD`. |
-| `Model/Pengajuan_sewa.php` | `require_once Tagihan.php` dan `new Tagihan($this->db)` | Memakai model tagihan dengan koneksi yang sama agar tagihan pertama ikut transaksi persetujuan kontrak. |
-| `Model/Pengajuan_sewa.php` | pemanggilan `buatTagihan()` | Membuat tagihan pertama berstatus belum bayar; jika gagal, proses persetujuan dibatalkan. |
+| `Model/Pengajuan_sewa.php` | `require_once Tagihan.php` dan `new Tagihan($this->db)` | Memakai model tagihan dengan koneksi yang sama agar semua tagihan bulanan ikut transaksi persetujuan kontrak. |
+| `Model/Pengajuan_sewa.php` | loop `buatTagihan()` berdasarkan `durasi` | Membuat satu tagihan penuh berstatus `belum_bayar` untuk setiap bulan; kegagalan satu tagihan membatalkan seluruh transaksi. |
+| `Model/Pengajuan_sewa.php` | `tambahBulan()` | Menghitung batas periode dan tanggal akhir kontrak dengan mempertahankan hari awal atau memakai hari terakhir bulan jika tanggal itu tidak tersedia. |
+| `Controller/Tagihancontroller.php` | `index()` / `milikSaya()` | Menghubungkan daftar tagihan dashboard ke controller dan membatasi hasil sesuai pemilik atau penyewa yang sedang login. |
+| `Controller/Tagihancontroller.php` | `detail()` | Memastikan pemilik atau penyewa memang terkait dengan tagihan sebelum detail dikembalikan. |
+| `Controller/Tagihancontroller.php` | `buat()` | Menyediakan validasi tagihan manual; belum dipanggil dashboard karena tagihan bulanan sudah dibuat otomatis saat persetujuan sewa. |
 | `Controller/Transaksicontroller.php` | `METODE_VALID` | Membatasi pengajuan pembayaran penyewa ke QRIS. |
 | `Controller/Transaksicontroller.php` | pemeriksaan metode `tunai` | Mengarahkan pembayaran tunai ke pemilik, bukan membuat bukti QRIS palsu. |
 | `Model/Transaksi.php` | pemeriksaan `metode_pembayaran` | Lapisan validasi kedua agar model juga menolak metode selain QRIS untuk pembayaran online. |

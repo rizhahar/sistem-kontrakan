@@ -444,6 +444,69 @@ button:disabled {
 }
 
 /* Panel metode pembayaran menjaga QR dan petunjuk tunai tetap mudah dibedakan. */
+.payment-amount-panel {
+    display: grid;
+    gap: 12px;
+    margin: 10px 0;
+    padding: 16px;
+    border: 1px solid #dfe7f0;
+    border-radius: 12px;
+    background: #f8fbff;
+}
+
+.payment-amount-panel h3 {
+    margin: 0;
+    color: #19314d;
+    font-size: 15px;
+}
+
+.payment-amount-panel > p {
+    margin: -7px 0 0;
+    color: #718096;
+    font-size: 12px;
+}
+
+.payment-quick-choice {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    color: #52667f;
+    font-size: 12px;
+}
+
+.payment-amount-field {
+    display: flex;
+    align-items: center;
+    min-height: 46px;
+    overflow: hidden;
+    border: 1px solid #cbd8e8;
+    border-radius: 10px;
+    background: #fff;
+}
+
+.payment-amount-field > span {
+    display: grid;
+    align-self: stretch;
+    place-items: center;
+    min-width: 52px;
+    padding: 0 12px;
+    color: #45617f;
+    background: #f1f5fa;
+    border-right: 1px solid #cbd8e8;
+    font-weight: 700;
+}
+
+.payment-amount-field input {
+    width: 100%;
+    min-width: 0;
+    padding: 0 14px;
+    border: 0;
+    outline: 0;
+    color: #263b54;
+    font: inherit;
+}
+
 .qris-payment-panel,
 .cash-payment-panel {
     display: grid;
@@ -1307,6 +1370,32 @@ td small {
     color: #fff;
     background: linear-gradient(135deg, #1686dd, #1268c5);
     box-shadow: 0 7px 16px #1476d326;
+}
+
+.button-danger {
+    color: #fff;
+    background: linear-gradient(135deg, #d36b64, #b75450);
+    box-shadow: 0 7px 16px #b7545033;
+}
+
+.account-danger-zone {
+    margin-top: 28px;
+    padding-top: 22px;
+    border-top: 1px solid #f0d9d7;
+}
+
+.account-danger-zone h3 {
+    margin: 0 0 8px;
+    color: #9f4541;
+    font-size: 14px;
+}
+
+.account-danger-zone p {
+    max-width: 620px;
+    margin: 0 0 16px;
+    color: #78879a;
+    font-size: 12px;
+    line-height: 1.6;
 }
 
 .button-outline {

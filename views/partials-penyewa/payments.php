@@ -122,8 +122,8 @@
                                             <div>
                                                 <strong>Scan QR pemilik untuk membayar</strong>
                                                 <p>
-                                                    Bayar sebesar <?= $money($sisaTagihan) ?>, lalu unggah bukti pembayaran.
-                                                    Tagihan lunas setelah pemilik memverifikasi bukti.
+                                                    Bayar sesuai nominal di formulir (maksimal <?= $money($sisaTagihan) ?>), lalu unggah bukti.
+                                                    Sisa tagihan tetap tercatat sampai seluruh pembayaran diverifikasi.
                                                 </p>
                                             </div>
                                         </div>
@@ -139,6 +139,37 @@
 
                                         <?php /* Tanggal, bukti, dan tombol ini hanya aktif untuk metode QRIS. */ ?>
                                         <div data-qris-only>
+                                            <section class="payment-amount-panel" aria-label="Formulir nominal pembayaran">
+                                                <h3>Formulir pembayaran</h3>
+                                                <p>Nominal harus sama dengan sisa tagihan. Bukti akan menunggu verifikasi pemilik sebelum tagihan dinyatakan lunas.</p>
+                                                <div class="payment-quick-choice">
+                                                    <span>Pilihan cepat</span>
+                                                    <button
+                                                        class="button button-outline button-small"
+                                                        type="button"
+                                                        data-fill-remaining
+                                                        data-remaining="<?= $e(number_format($sisaTagihan, 2, '.', '')) ?>"
+                                                    >
+                                                        Bayar sisa tagihan · <?= $money($sisaTagihan) ?>
+                                                    </button>
+                                                </div>
+                                                <label class="payment-amount-field">
+                                                    <span>Rp</span>
+                                                    <input
+                                                        type="number"
+                                                        name="nominal"
+                                                        min="0.01"
+                                                        max="<?= $e(number_format($sisaTagihan, 2, '.', '')) ?>"
+                                                        step="0.01"
+                                                        value="<?= $e(number_format($sisaTagihan, 2, '.', '')) ?>"
+                                                        readonly
+                                                        aria-label="Nominal pembayaran"
+                                                        data-payment-field
+                                                        required
+                                                    >
+                                                </label>
+                                            </section>
+
                                             <label>
                                                 Tanggal bayar
                                                 <input

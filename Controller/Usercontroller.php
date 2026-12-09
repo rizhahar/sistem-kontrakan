@@ -55,4 +55,56 @@ class Usercontroller
 
         return ['status' => true, 'pesan' => 'Profil berhasil diperbarui.'];
     }
+
+    // Hapus akun sendiri setelah password dan kewajiban sewa diverifikasi.
+    public function deleteAccount(string $password): array
+    {
+        if (!$this->isLogin()) {
+            return ['status' => false, 'pesan' => 'Silakan login ulang.'];
+        }
+
+        $userId = $this->currentUserId();
+        $sessionUser = $this->getUserSession();
+        $role = (string) ($sessionUser['role'] ?? '');
+        $email = (string) ($sessionUser['email'] ?? '');
+
+        if (!in_array($role, ['pemilik', 'penyewa'], true)) {
+            return ['status' => false, 'pesan' => 'Jenis akun tidak dapat dihapus melalui fitur ini.'];
+        }
+
+        if ($password === '') {
+            return ['status' => false, 'pesan' => 'Masukkan password untuk mengonfirmasi penghapusan akun.'];
+        }
+
+        $account = $this->user->findByEmail($email);
+        if ($account === null || !$account->verifyPassword($password)) {
+            return ['status' => false, 'pesan' => 'Password tidak sesuai.'];
+        }
+
+        try {
+            if ($this->user->tunggakanAtauSewa($userId, $role)) {
+                return [
+                    'status' => false,
+                    'pesan' => 'Akun tidak dapat dihapus selama masih ada kontrak aktif atau tagihan belum dibayar.',
+                ];
+            }
+
+            if (!$this->user->deleteUser($userId)) {
+                return ['status' => false, 'pesan' => 'Akun tidak berhasil dihapus.'];
+            }
+        } catch (PDOException $error) {
+            error_log($error->getMessage());
+            return [
+                'status' => false,
+                'pesan' => 'Akun masih terkait dengan data lain dan tidak dapat dihapus.',
+            ];
+        }
+
+        $_SESSION = [
+            'auth_success_message' => 'Akun berhasil dihapus.',
+        ];
+        session_regenerate_id(true);
+
+        return ['status' => true, 'pesan' => 'Akun berhasil dihapus.'];
+    }
 }

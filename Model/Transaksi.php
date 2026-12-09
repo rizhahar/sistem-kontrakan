@@ -134,15 +134,23 @@ class Transaksi extends Base_model
             }
 
             $paid = $this->getTotalTerverifikasi($idTagihan);
-            $remaining = (float) $bill['total_tagihan'] - $paid;
-            if ($remaining <= 0 || abs((float) $data['nominal'] - $remaining) > 0.01
+            $remaining = round((float) $bill['total_tagihan'] - $paid, 2);
+            $nominal = filter_var($data['nominal'] ?? null, FILTER_VALIDATE_FLOAT);
+            if ($nominal === false) {
+                $this->db->rollBack();
+                return false;
+            }
+            $nominal = round((float) $nominal, 2);
+
+            if ($remaining <= 0 || $nominal <= 0 || abs($nominal - $remaining) > 0.01
                 || $this->hasPendingPayment($idTagihan)
             ) {
                 $this->db->rollBack();
                 return false;
             }
+            $nominal = $remaining;
 
-            // Simpan bukti sebagai pengajuan; belum membuat tagihan berstatus lunas.
+            // Simpan nominal yang diajukan; tagihan baru lunas setelah seluruh sisa terverifikasi.
             $stmt = $this->db->prepare(
                 "INSERT INTO transaksi
                     (id_user_penyewa, id_user_pemilik, tanggal_bayar, nominal,
@@ -153,7 +161,7 @@ class Transaksi extends Base_model
                 'tenant_id' => (int) $data['id_user_penyewa'],
                 'owner_id' => (int) $data['id_user_pemilik'],
                 'paid_date' => $data['tanggal_bayar'],
-                'amount' => $remaining,
+                'amount' => $nominal,
                 'method' => $data['metode_pembayaran'],
                 'proof' => $data['bukti_pembayaran'],
             ]);
@@ -166,7 +174,7 @@ class Transaksi extends Base_model
             $stmt->execute([
                 'bill_id' => $idTagihan,
                 'transaction_id' => $idTransaksi,
-                'amount' => $remaining,
+                'amount' => $nominal,
             ]);
 
             $this->db->commit();
@@ -325,7 +333,7 @@ class Transaksi extends Base_model
     private function getTotalTerverifikasi(int $idTagihan): float
     {
         $stmt = $this->db->prepare(
-            "SELECT COALESCE(SUM(a.nominal_alokasi), 0)
+            "SELECT IFNULL(SUM(a.nominal_alokasi), 0)
              FROM alokasi_pembayaran a
              JOIN transaksi t ON t.id_transaksi = a.id_transaksi
              WHERE a.id_tagihan = :id AND t.status_transaksi = 'terverifikasi'"

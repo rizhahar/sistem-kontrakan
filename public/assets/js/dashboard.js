@@ -63,9 +63,18 @@ document.querySelectorAll("[data-payment-form]").forEach((form) => {
     const qrisFields = form.querySelector("[data-qris-only]");
     const qrisSubmit = form.querySelector("[data-qris-submit]");
     const paymentFields = form.querySelectorAll("[data-payment-field]");
+    const remainingButton = form.querySelector("[data-fill-remaining]");
+    const nominalField = form.querySelector('input[name="nominal"]');
 
     if (!methodField || !qrisPanel || !cashPanel || !qrisFields || !qrisSubmit) {
         return;
+    }
+
+    if (remainingButton && nominalField) {
+        remainingButton.addEventListener("click", () => {
+            nominalField.value = remainingButton.dataset.remaining || "";
+            nominalField.focus();
+        });
     }
 
     // QRIS menampilkan gambar dan mewajibkan bukti; tunai hanya memberi instruksi.

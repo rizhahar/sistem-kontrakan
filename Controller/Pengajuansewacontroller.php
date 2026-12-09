@@ -106,8 +106,9 @@ class Pengajuansewacontroller
         }
 
         $success = $this->pengajuan->setujuiSewaBaru($idPengajuan, $this->currentUserId());
+        // Persetujuan membuat kontrak sekaligus jadwal tagihan untuk seluruh durasi sewa.
         return $success
-            ? ['status' => true, 'pesan' => 'Pengajuan disetujui. Kontrak dan tagihan pertama berhasil dibuat.']
+            ? ['status' => true, 'pesan' => 'Pengajuan disetujui. Kontrak dan jadwal tagihan bulanan berhasil dibuat.']
             : ['status' => false, 'pesan' => 'Pengajuan tidak dapat disetujui. Periksa status unit dan pengajuan.'];
     }
 

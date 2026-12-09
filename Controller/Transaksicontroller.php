@@ -9,8 +9,6 @@ class Transaksicontroller
 {
     use AuthTrait;
 
-    // Versi awal alur ini meminta satu pembayaran untuk melunasi seluruh sisa tagihan.
-    private const WAJIB_LUNAS = true;
 
     // Pembayaran online penyewa hanya QRIS; tunai dicatat pemilik setelah diterima.
     private const METODE_VALID  = ['qris'];
@@ -51,7 +49,7 @@ class Transaksicontroller
     }
 
     /**
-     * Menangani pengajuan penyewa: cek hak akses dan tagihan, hitung nominal
+     * Menangani pengajuan penyewa: cek hak akses dan tagihan, validasi nominal
      * di server, simpan bukti, lalu minta model membuat transaksi pending.
      */
     public function bayar(int $idTagihan, array $data, ?array $fileBukti = null): array
@@ -65,8 +63,11 @@ class Transaksicontroller
             return ['status' => false, 'pesan' => 'Tagihan tidak ditemukan'];
         }
 
-        // Nominal dihitung dari sisa tagihan di server, bukan dari input pengguna.
-        $nominal = (float) $tagihan['total_tagihan'] - $this->alokasi->getTotalTerbayarTagihan($idTagihan);
+        $nominalInput = filter_var($data['nominal'] ?? null, FILTER_VALIDATE_FLOAT);
+        if ($nominalInput === false) {
+            return ['status' => false, 'pesan' => 'Nominal pembayaran tidak valid'];
+        }
+        $nominal = round((float) $nominalInput, 2);
         $metode  = trim((string) ($data['metode_pembayaran'] ?? ''));
         $tanggal = trim($data['tanggal_bayar'] ?? '') ?: date('Y-m-d');
 
@@ -81,7 +82,7 @@ class Transaksicontroller
             return ['status' => false, 'pesan' => 'Tanggal bayar tidak valid'];
         }
 
-        $error = $this->cekBisaDibayar($tagihan, $nominal);
+        $error = $this->cekBisaDibayar($tagihan, $nominal, true);
         if ($error !== null) {
             return ['status' => false, 'pesan' => $error];
         }
@@ -142,7 +143,7 @@ class Transaksicontroller
             return ['status' => false, 'pesan' => 'Tanggal bayar tidak valid'];
         }
 
-        $error = $this->cekBisaDibayar($tagihan, $nominal);
+        $error = $this->cekBisaDibayar($tagihan, $nominal, true);
         if ($error !== null) {
             return ['status' => false, 'pesan' => $error];
         }
@@ -205,7 +206,7 @@ class Transaksicontroller
     }
 
     /** Cegah tagihan lunas, pending, nominal nol, atau pembayaran melebihi sisa. */
-    private function cekBisaDibayar(array $tagihan, float $nominal): ?string
+    private function cekBisaDibayar(array $tagihan, float $nominal, bool $wajibLunas = false): ?string
     {
         $idTagihan = (int) $tagihan['id_tagihan'];
 
@@ -231,7 +232,7 @@ class Transaksicontroller
             return 'Nominal melebihi sisa tagihan (Rp ' . number_format($sisa, 0, ',', '.') . ')';
         }
 
-        if (self::WAJIB_LUNAS && abs($nominal - $sisa) > 0.01) {
+        if ($wajibLunas && abs($nominal - $sisa) > 0.01) {
             return 'Nominal harus sama dengan sisa tagihan (Rp ' . number_format($sisa, 0, ',', '.') . ')';
         }
 

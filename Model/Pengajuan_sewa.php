@@ -148,10 +148,9 @@ class PengajuanSewa extends Base_model
                 return false;
             }
 
-            $endDate = $startDate->modify('+' . $duration . ' months');
-            $firstPeriodEnd = $startDate->modify('+1 month')->modify('-1 day');
             $start = $startDate->format('Y-m-d');
-            $end = $endDate->format('Y-m-d');
+            // Hitung akhir kontrak dengan aturan tanggal yang sama seperti jadwal tagihan bulanan.
+            $end = $this->tambahBulan($startDate, $duration)->format('Y-m-d');
 
             $contractQuery = $this->db->prepare(
                 "INSERT INTO sewa (
@@ -175,18 +174,27 @@ class PengajuanSewa extends Base_model
             ]);
             $contractId = (int) $this->db->lastInsertId();
 
-            // Model tagihan menyimpan tagihan pertama pada koneksi dan transaksi yang sama.
+            // Buat seluruh tagihan bulanan dalam transaksi persetujuan agar tidak tersimpan sebagian.
             $tagihan = new Tagihan($this->db);
-            $tagihanDibuat = $tagihan->buatTagihan([
-                'id_kontrak_sewa' => $contractId,
-                'periode_mulai' => $start,
-                'periode_akhir' => $firstPeriodEnd->format('Y-m-d'),
-                'tanggal_jatuh_tempo' => $start,
-                'total_tagihan' => $unit['harga_sewa'],
-                'status_tagihan' => 'belum_bayar',
-            ]);
-            if (!$tagihanDibuat) {
-                throw new RuntimeException('Tagihan pertama gagal dibuat.');
+            for ($bulan = 0; $bulan < $duration; $bulan++) {
+                // Periode tiap tagihan dimulai pada tanggal bulanan dan berakhir sehari sebelum periode berikutnya.
+                $periodeMulai = $this->tambahBulan($startDate, $bulan);
+                $periodeBerikutnya = $this->tambahBulan($startDate, $bulan + 1);
+                $periodeAkhir = $periodeBerikutnya->modify('-1 day');
+
+                $tagihanDibuat = $tagihan->buatTagihan([
+                    'id_kontrak_sewa' => $contractId,
+                    'periode_mulai' => $periodeMulai->format('Y-m-d'),
+                    'periode_akhir' => $periodeAkhir->format('Y-m-d'),
+                    'tanggal_jatuh_tempo' => $periodeMulai->format('Y-m-d'),
+                    'total_tagihan' => $unit['harga_sewa'],
+                    'status_tagihan' => 'belum_bayar',
+                ]);
+
+                if (!$tagihanDibuat) {
+                    // Exception membatalkan transaksi sehingga kontrak dan tagihan sebelumnya ikut di-rollback.
+                    throw new RuntimeException('Tagihan bulan ke-' . ($bulan + 1) . ' gagal dibuat.');
+                }
             }
 
             $applicationUpdate = $this->db->prepare(
@@ -252,5 +260,22 @@ class PengajuanSewa extends Base_model
         ]);
 
         return $query->rowCount() === 1;
+    }
+
+    // Hitung dari tanggal awal agar jadwal tetap di hari yang sama, atau hari terakhir bulan jika tidak tersedia.
+    private function tambahBulan(DateTimeImmutable $tanggalAwal, int $jumlahBulan): DateTimeImmutable
+    {
+        $bulanTujuan = $tanggalAwal->modify('first day of this month');
+        if ($jumlahBulan > 0) {
+            $bulanTujuan = $bulanTujuan->modify('+' . $jumlahBulan . ' months');
+        }
+
+        $hari = min((int) $tanggalAwal->format('d'), (int) $bulanTujuan->format('t'));
+
+        return $bulanTujuan->setDate(
+            (int) $bulanTujuan->format('Y'),
+            (int) $bulanTujuan->format('m'),
+            $hari
+        );
     }
 }

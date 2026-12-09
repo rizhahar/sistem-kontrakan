@@ -138,18 +138,25 @@ class Tagihan extends Base_model
     }
 
 
-// Mengambil semua tagihan milik penyewa dari unit pemilik
+// Mengambil tagihan unit pemilik beserta identitas penyewa, unit, dan status pembayarannya.
 public function getByPemilik(int $idPemilik): array
 {
-    $sql = "SELECT 
-                t.*,
-                s.id_user_penyewa,
-                s.id_kontrakan
+    $sql = "SELECT t.*, s.id_user_penyewa, s.id_kontrakan,
+                   k.nama_unit, u.nama AS nama_penyewa,
+                   IFNULL(p.total_terbayar, 0) AS total_terbayar,
+                   IFNULL(p.ada_pending, 0) AS ada_pending
             FROM {$this->table} t
-            JOIN sewa s
-                ON t.id_kontrak_sewa = s.id_kontrak_sewa
-            JOIN kontrakan k
-                ON s.id_kontrakan = k.id_kontrakan
+            JOIN sewa s ON t.id_kontrak_sewa = s.id_kontrak_sewa
+            JOIN kontrakan k ON s.id_kontrakan = k.id_kontrakan
+            LEFT JOIN users u ON u.id_user = s.id_user_penyewa
+            LEFT JOIN (
+                SELECT a.id_tagihan,
+                       SUM(CASE WHEN tr.status_transaksi = 'terverifikasi' THEN a.nominal_alokasi ELSE 0 END) AS total_terbayar,
+                       MAX(CASE WHEN tr.status_transaksi = 'menunggu_verifikasi' THEN 1 ELSE 0 END) AS ada_pending
+                FROM alokasi_pembayaran a
+                JOIN transaksi tr ON tr.id_transaksi = a.id_transaksi
+                GROUP BY a.id_tagihan
+            ) p ON p.id_tagihan = t.id_tagihan
             WHERE k.id_user_pemilik = :id
             ORDER BY t.tanggal_jatuh_tempo DESC";
 
@@ -159,16 +166,24 @@ public function getByPemilik(int $idPemilik): array
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
-// Mengambil semua tagihan milik penyewa
+// Mengambil tagihan penyewa beserta nama unit dan status pembayaran untuk tampilan dashboard.
 public function getByPenyewa(int $idPenyewa): array
 {
-    $sql = "SELECT 
-                t.*,
-                s.id_kontrak_sewa,
-                s.id_kontrakan
+    $sql = "SELECT t.*, s.id_kontrak_sewa, s.id_kontrakan,
+                   k.nama_unit,
+                   IFNULL(p.total_terbayar, 0) AS total_terbayar,
+                   IFNULL(p.ada_pending, 0) AS ada_pending
             FROM {$this->table} t
-            JOIN sewa s
-                ON t.id_kontrak_sewa = s.id_kontrak_sewa
+            JOIN sewa s ON t.id_kontrak_sewa = s.id_kontrak_sewa
+            JOIN kontrakan k ON s.id_kontrakan = k.id_kontrakan
+            LEFT JOIN (
+                SELECT a.id_tagihan,
+                       SUM(CASE WHEN tr.status_transaksi = 'terverifikasi' THEN a.nominal_alokasi ELSE 0 END) AS total_terbayar,
+                       MAX(CASE WHEN tr.status_transaksi = 'menunggu_verifikasi' THEN 1 ELSE 0 END) AS ada_pending
+                FROM alokasi_pembayaran a
+                JOIN transaksi tr ON tr.id_transaksi = a.id_transaksi
+                GROUP BY a.id_tagihan
+            ) p ON p.id_tagihan = t.id_tagihan
             WHERE s.id_user_penyewa = :id
             ORDER BY t.tanggal_jatuh_tempo DESC";
 
@@ -208,11 +223,11 @@ public function getRingkasanByPenyewa(int $idPenyewa): array
                 SUM(t.total_tagihan) AS total_tagihan,
 
                 SUM(
-                    COALESCE(a.total_dibayar, 0)
+                    IFNULL(a.total_dibayar, 0)
                 ) AS total_dibayar,
 
                 SUM(
-                    t.total_tagihan - COALESCE(a.total_dibayar, 0)
+                    t.total_tagihan - IFNULL(a.total_dibayar, 0)
                 ) AS sisa_tagihan
 
             FROM tagihan t

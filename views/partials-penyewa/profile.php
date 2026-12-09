@@ -72,5 +72,25 @@
 
             <button class="button button-primary" type="submit">Simpan perubahan</button>
         </form>
+
+        <section class="account-danger-zone" aria-labelledby="delete-account-title">
+            <h3 id="delete-account-title">Hapus akun</h3>
+            <p>Penghapusan akun tidak dapat dibatalkan. Akun tidak bisa dihapus jika masih memiliki kontrak aktif atau tagihan yang belum dibayar.</p>
+            <form class="application-form" method="post" action="?tab=profile" onsubmit="return confirm('Yakin ingin menghapus akun secara permanen?')">
+                <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
+                <input type="hidden" name="action" value="delete_account">
+                <div class="form-field">
+                    <label for="delete-account-password">Konfirmasi password</label>
+                    <input
+                        id="delete-account-password"
+                        name="password"
+                        type="password"
+                        autocomplete="current-password"
+                        required
+                    >
+                </div>
+                <button class="button button-danger" type="submit">Hapus akun permanen</button>
+            </form>
+        </section>
     </article>
 </section>

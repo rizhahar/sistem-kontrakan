@@ -23,15 +23,20 @@ require_once __DIR__ . '/../../Config/Koneksi.php';
 $pdo = (new database())->connect();
 require_once __DIR__ . '/../../Controller/Pengajuansewacontroller.php';
 require_once __DIR__ . '/../../Controller/Kontrakancontroller.php';
+require_once __DIR__ . '/../../Controller/Sewacontroller.php';
 require_once __DIR__ . '/../../Controller/Notifikasicontroller.php';
 require_once __DIR__ . '/../../Controller/Usercontroller.php';
 require_once __DIR__ . '/../../Controller/Transaksicontroller.php';
+require_once __DIR__ . '/../../Controller/Tagihancontroller.php';
 $applicationController = new Pengajuansewacontroller($pdo);
 $unitController = new Kontrakancontroller($pdo);
+$leaseController = new Sewacontroller($pdo);
 $notificationController = new Notifikasicontroller($pdo);
 $userController = new Usercontroller($pdo);
 // Controller ini memproses keputusan pemilik atas bukti yang dikirim penyewa.
 $transactionController = new Transaksicontroller($pdo);
+// Data tagihan dashboard dimuat melalui controller dengan koneksi yang sama.
+$billController = new Tagihancontroller($pdo);
 $profileData = $userController->detail() ?: $_SESSION['user'];
 $userId = (int) ($_SESSION['user']['id_user'] ?? 0);
 $tabList = [
@@ -82,6 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // Aksi form dashboard: ubah status unit atau putuskan pengajuan sewa.
             $result = match ($applicationAction) {
                 'update_profile' => $userController->updateProfile($_POST),
+                                'delete_account' => $userController->deleteAccount((string) ($_POST['password'] ?? '')),
                 'unit_status' => $unitController->changeStatus(
                     (int) ($_POST['unit_id'] ?? 0),
                     (string) ($_POST['status_unit'] ?? '')
@@ -111,12 +117,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $result = ['status' => false, 'pesan' => 'Pengajuan belum berhasil diproses. Silakan coba lagi.'];
         }
 
+        if ($applicationAction === 'delete_account' && $result['status']) {
+            header('Location: ../index.php?page=login');
+            exit;
+        }
+
         // Setelah keputusan diproses, kembali ke tab keuangan dan tampilkan pesannya.
         if (in_array($applicationAction, ['verify_payment', 'record_cash'], true)) {
             $_SESSION['owner_payment_flash'] = $result['pesan'];
             $_SESSION['owner_payment_flash_type'] = $result['status'] ? 'success' : 'error';
             header('Location: dashboard.php?tab=finance');
-        } elseif ($applicationAction === 'update_profile') {
+        } elseif (in_array($applicationAction, ['update_profile', 'delete_account'], true)) {
             $_SESSION['owner_profile_flash'] = $result['pesan'];
             $_SESSION['owner_profile_flash_type'] = $result['status'] ? 'success' : 'error';
             header('Location: dashboard.php?tab=profile');
@@ -178,9 +189,10 @@ try {
            AND p.status_pengajuan IN ('pending', 'menunggu', 'menunggu_konfirmasi')",
         $ownerParam
     );
+
     $dashboardData['stats']['outstanding'] = (float) $scalar(
         $pdo,
-        "SELECT COALESCE(SUM(t.total_tagihan), 0)
+        "SELECT IFNULL(SUM(t.total_tagihan), 0)
          FROM tagihan t
          JOIN sewa s ON s.id_kontrak_sewa = t.id_kontrak_sewa
          JOIN kontrakan k ON k.id_kontrakan = s.id_kontrakan
@@ -205,44 +217,10 @@ try {
          ORDER BY u.nama',
         $ownerParam
     );
-    // Kontrak sewa beserta nama penyewanya.
-    $dashboardData['contracts'] = $fetchAll(
-        $pdo,
-        'SELECT s.id_kontrak_sewa, s.tanggal_mulai, s.tanggal_berakhir,
-                s.harga_sewa, s.jadwal_tagihan, s.status_kontrak,
-                k.nama_unit, u.nama AS nama_penyewa
-         FROM sewa s
-         JOIN kontrakan k ON k.id_kontrakan = s.id_kontrakan
-         LEFT JOIN users u ON u.id_user = s.id_user_penyewa
-         WHERE k.id_user_pemilik = :owner_id
-         ORDER BY s.id_kontrak_sewa DESC',
-        $ownerParam
-    );
-    // Tagihan milik pemilik ini, termasuk jumlah dibayar dan pengajuan pending.
-    $dashboardData['bills'] = $fetchAll(
-        $pdo,
-        'SELECT t.id_tagihan, t.periode_mulai, t.periode_akhir,
-                t.tanggal_jatuh_tempo, t.total_tagihan, t.status_tagihan,
-                k.nama_unit, u.nama AS nama_penyewa,
-                COALESCE(p.total_terbayar, 0) AS total_terbayar,
-                COALESCE(p.ada_pending, 0) AS ada_pending
-         FROM tagihan t
-         JOIN sewa s ON s.id_kontrak_sewa = t.id_kontrak_sewa
-         JOIN kontrakan k ON k.id_kontrakan = s.id_kontrakan
-         LEFT JOIN users u ON u.id_user = s.id_user_penyewa
-         LEFT JOIN (
-             -- Agregasi menghindari tagihan terduplikasi saat memiliki banyak alokasi.
-             SELECT a.id_tagihan,
-                    SUM(CASE WHEN tr.status_transaksi = \'terverifikasi\' THEN a.nominal_alokasi ELSE 0 END) AS total_terbayar,
-                    MAX(CASE WHEN tr.status_transaksi = \'menunggu_verifikasi\' THEN 1 ELSE 0 END) AS ada_pending
-             FROM alokasi_pembayaran a
-             JOIN transaksi tr ON tr.id_transaksi = a.id_transaksi
-             GROUP BY a.id_tagihan
-         ) p ON p.id_tagihan = t.id_tagihan
-         WHERE k.id_user_pemilik = :owner_id
-         ORDER BY t.tanggal_jatuh_tempo DESC',
-        $ownerParam
-    );
+    // Kontrak sewa dimuat melalui controller yang membatasi data ke pemilik login.
+    $dashboardData['contracts'] = $leaseController->index();
+    // Controller memfilter tagihan ke unit milik pemilik yang sedang login.
+    $dashboardData['bills'] = $billController->index();
     // Riwayat pengajuan dan pembayaran yang ditujukan kepada pemilik ini.
     $dashboardData['transactions'] = $fetchAll(
         $pdo,
