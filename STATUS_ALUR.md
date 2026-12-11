@@ -5,15 +5,22 @@
 - Registrasi penyewa, login, session role, dan logout.
 - Pemilik membuat/mengubah unit serta mengatur status tersedia/perbaikan.
 - Penyewa mengirim dan membatalkan pengajuan yang masih pending.
-- Pemilik menerima/menolak pengajuan. Saat disetujui, kontrak dan satu tagihan penuh per bulan sesuai durasi dibuat melalui `Model/Tagihan.php` dalam transaksi database.
+- Pemilik menerima/menolak pengajuan. Saat disetujui, kontrak dan jadwal tagihan bulanan dibuat melalui `Model/Tagihan.php` dalam satu transaksi database; periode yang tidak penuh dihitung prorata.
 - Pemilik dan penyewa dapat mengubah nama, email, dan nomor telepon dari tab profil melalui `Controller/Usercontroller.php`.
 - Daftar tagihan pada dashboard pemilik dan penyewa dimuat melalui `Controller/Tagihancontroller.php`.
 
 ### Jadwal tagihan sewa
 
-- Persetujuan pengajuan sewa membuat satu tagihan untuk setiap bulan durasi kontrak. Nominal setiap tagihan mengikuti `harga_sewa` unit dan jatuh tempo pada awal periode bulanan.
+- Persetujuan pengajuan membuat tagihan per bulan kalender selama masa kontrak. Tagihan pertama diprorata bila sewa dimulai di tengah bulan; periode terakhir juga diprorata bila kontrak berakhir sebelum akhir bulan. Nominal prorata dihitung berdasarkan hari yang dipakai dibagi jumlah hari pada bulan tersebut.
+- Jatuh tempo tagihan mengikuti tanggal mulai sewa setiap bulan. Jika tanggal tersebut tidak tersedia pada bulan tertentu, jatuh tempo memakai hari terakhir bulan itu.
 - Semua tagihan dibuat langsung saat pemilik menyetujui pengajuan, termasuk tagihan yang jatuh temponya masih di masa depan.
 - Pembuatan kontrak dan seluruh tagihan menggunakan satu transaksi database. Jika satu tagihan gagal dibuat, seluruh proses dibatalkan agar tidak ada kontrak atau jadwal tagihan yang tersimpan sebagian.
+
+### Hasil uji tagihan bulanan
+
+- Uji perhitungan jadwal memakai tanggal mulai `2026-12-15`, durasi 6 bulan, dan harga unit Rp1.234.567,89; hasilnya 7 periode tagihan, termasuk prorata awal dan akhir.
+- Tagihan prorata awal `2026-12-15`–`2026-12-31` sebesar Rp677.021,10; tagihan Januari–Mei masing-masing Rp1.234.567,89; tagihan prorata akhir `2027-06-01`–`2027-06-14` sebesar Rp576.131,68. Jatuh tempo tanggal 15 setiap bulan; kontrak berakhir `2027-06-15`.
+- Uji perhitungan jadwal dijalankan dengan PHP tanpa mengubah database. Alur persetujuan penuh dan form dashboard belum diuji.
 
 ## Pembayaran yang sudah terhubung
 

@@ -174,26 +174,26 @@ class PengajuanSewa extends Base_model
             ]);
             $contractId = (int) $this->db->lastInsertId();
 
-            // Buat seluruh tagihan bulanan dalam transaksi persetujuan agar tidak tersimpan sebagian.
+            // Buat tagihan per bulan kalender; periode awal dan akhir yang tidak penuh dihitung prorata.
             $tagihan = new Tagihan($this->db);
-            for ($bulan = 0; $bulan < $duration; $bulan++) {
-                // Periode tiap tagihan dimulai pada tanggal bulanan dan berakhir sehari sebelum periode berikutnya.
-                $periodeMulai = $this->tambahBulan($startDate, $bulan);
-                $periodeBerikutnya = $this->tambahBulan($startDate, $bulan + 1);
-                $periodeAkhir = $periodeBerikutnya->modify('-1 day');
-
+            $jadwalTagihan = $this->buatJadwalTagihan(
+                $startDate,
+                $this->tambahBulan($startDate, $duration),
+                (float) $unit['harga_sewa']
+            );
+            foreach ($jadwalTagihan as $urutan => $periode) {
                 $tagihanDibuat = $tagihan->buatTagihan([
                     'id_kontrak_sewa' => $contractId,
-                    'periode_mulai' => $periodeMulai->format('Y-m-d'),
-                    'periode_akhir' => $periodeAkhir->format('Y-m-d'),
-                    'tanggal_jatuh_tempo' => $periodeMulai->format('Y-m-d'),
-                    'total_tagihan' => $unit['harga_sewa'],
+                    'periode_mulai' => $periode['mulai'],
+                    'periode_akhir' => $periode['akhir'],
+                    'tanggal_jatuh_tempo' => $periode['jatuh_tempo'],
+                    'total_tagihan' => $periode['nominal'],
                     'status_tagihan' => 'belum_bayar',
                 ]);
 
                 if (!$tagihanDibuat) {
                     // Exception membatalkan transaksi sehingga kontrak dan tagihan sebelumnya ikut di-rollback.
-                    throw new RuntimeException('Tagihan bulan ke-' . ($bulan + 1) . ' gagal dibuat.');
+                    throw new RuntimeException('Tagihan ke-' . ($urutan + 1) . ' gagal dibuat.');
                 }
             }
 
@@ -262,7 +262,44 @@ class PengajuanSewa extends Base_model
         return $query->rowCount() === 1;
     }
 
-    // Hitung dari tanggal awal agar jadwal tetap di hari yang sama, atau hari terakhir bulan jika tidak tersedia.
+    // Bagi masa kontrak ke periode kalender dan prorata hari pada bulan yang tidak penuh.
+    private function buatJadwalTagihan(
+        DateTimeImmutable $tanggalMulai,
+        DateTimeImmutable $tanggalBerakhir,
+        float $hargaBulanan
+    ): array {
+        $jadwal = [];
+        $periodeMulai = $tanggalMulai;
+
+        while ($periodeMulai < $tanggalBerakhir) {
+            $awalBulanBerikutnya = $periodeMulai->modify('first day of next month');
+            $periodeBerikutnya = $awalBulanBerikutnya < $tanggalBerakhir
+                ? $awalBulanBerikutnya
+                : $tanggalBerakhir;
+            $jumlahHari = (int) $periodeMulai->diff($periodeBerikutnya)->days;
+            $jumlahHariDalamBulan = (int) $periodeMulai->format('t');
+            $periodeAkhir = $periodeBerikutnya->modify('-1 day');
+            $hariJatuhTempo = min((int) $tanggalMulai->format('d'), $jumlahHariDalamBulan);
+            $tanggalJatuhTempo = $periodeMulai->setDate(
+                (int) $periodeMulai->format('Y'),
+                (int) $periodeMulai->format('m'),
+                $hariJatuhTempo
+            );
+
+            $jadwal[] = [
+                'mulai' => $periodeMulai->format('Y-m-d'),
+                'akhir' => $periodeAkhir->format('Y-m-d'),
+                'jatuh_tempo' => $tanggalJatuhTempo->format('Y-m-d'),
+                'nominal' => round($hargaBulanan * $jumlahHari / $jumlahHariDalamBulan, 2),
+            ];
+
+            $periodeMulai = $periodeBerikutnya;
+        }
+
+        return $jadwal;
+    }
+
+    // Hitung dari tanggal awal agar akhir kontrak tetap di hari yang sama atau hari terakhir bulan.
     private function tambahBulan(DateTimeImmutable $tanggalAwal, int $jumlahBulan): DateTimeImmutable
     {
         $bulanTujuan = $tanggalAwal->modify('first day of this month');

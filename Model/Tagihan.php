@@ -185,7 +185,7 @@ public function getByPenyewa(int $idPenyewa): array
                 GROUP BY a.id_tagihan
             ) p ON p.id_tagihan = t.id_tagihan
             WHERE s.id_user_penyewa = :id
-            ORDER BY t.tanggal_jatuh_tempo DESC";
+            ORDER BY t.tanggal_jatuh_tempo ASC";
 
     $stmt = $this->db->prepare($sql);
     $stmt->execute(['id' => $idPenyewa]);

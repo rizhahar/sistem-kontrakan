@@ -14,11 +14,18 @@ Alurnya memakai pola: **tampilan → handler dashboard → controller → model/
 
 ## Pembuatan tagihan bulanan saat persetujuan sewa
 
-- Ketika pemilik menyetujui pengajuan sewa baru, `Model/Pengajuan_sewa.php` membuat kontrak dan satu tagihan untuk setiap bulan dalam `durasi` kontrak.
-- Setiap tagihan bernilai penuh sesuai `harga_sewa` unit, bukan cicilan. Tanggal jatuh tempo sama dengan awal periode tagihannya.
-- Semua tagihan, termasuk yang jatuh temponya masih di masa depan, dibuat langsung saat persetujuan.
+- Ketika pemilik menyetujui pengajuan sewa baru, `Model/Pengajuan_sewa.php` membuat kontrak dan jadwal tagihan berdasarkan bulan kalender selama masa kontrak.
+- Tagihan pertama diprorata jika kontrak dimulai di tengah bulan. Periode akhir juga diprorata jika tanggal berakhir kontrak jatuh sebelum akhir bulan.
+- Nominal prorata dihitung dari `harga_sewa × jumlah hari periode / jumlah hari pada bulan tersebut`, dibulatkan ke dua angka desimal. Tagihan penuh tetap mengikuti harga sewa bulanan; ini bukan pembayaran cicilan.
+- Tanggal jatuh tempo mengikuti tanggal mulai sewa setiap bulan, termasuk tagihan awal yang jatuh tempo pada tanggal masuk. Jika tanggal tersebut tidak tersedia pada suatu bulan, gunakan hari terakhir bulan itu. Semua tagihan, termasuk yang jatuh temponya masih di masa depan, dibuat langsung saat persetujuan.
 - Kontrak dan seluruh tagihan berada dalam satu transaksi database. Jika ada tagihan yang gagal dibuat, transaksi di-rollback sehingga tidak ada kontrak/tagihan yang tersimpan sebagian.
-- Perhitungan periode mempertahankan tanggal mulai bulanan jika tersedia; untuk tanggal seperti 29–31 yang tidak tersedia di bulan tertentu, jadwal memakai hari terakhir bulan itu.
+
+### Catatan pengujian backend
+
+- Skenario jadwal: tanggal mulai `2026-12-15`, durasi 6 bulan, harga sewa Rp1.234.567,89.
+- Hasil: kontrak berakhir `2027-06-15` dengan 7 periode. Tagihan awal `2026-12-15`–`2026-12-31` sebesar Rp677.021,10; Januari–Mei masing-masing sebesar Rp1.234.567,89; tagihan akhir `2027-06-01`–`2027-06-14` sebesar Rp576.131,68.
+- Jatuh tempo: tanggal 15 setiap bulan, dari `2026-12-15` sampai `2027-06-15`.
+- Pengujian PHP memanggil perhitungan jadwal yang dipakai model; tidak ada perubahan database. Proses persetujuan penuh, transaksi database, dan submit form dashboard belum diuji.
 
 ## Fungsi file dan bagian kode
 
@@ -29,6 +36,8 @@ Alurnya memakai pola: **tampilan → handler dashboard → controller → model/
 - `enctype="multipart/form-data"` diperlukan agar browser mengirim file.
 - Nominal tidak dipercaya dari form. Tampilan menunjukkan sisa tagihan, sedangkan server menghitung ulang nilainya.
 - Jika sudah ada pembayaran dengan status `menunggu_verifikasi`, form tidak ditampilkan agar penyewa tidak membuat pengajuan ganda.
+- Daftar diurutkan dari jatuh tempo paling awal. Tombol **Bayar tagihan** memilih satu tagihan dan membuka satu formulir terpisah, agar QR dan field pembayaran tidak memperlebar setiap baris tabel.
+- Periode awal atau akhir yang tidak penuh diberi label **Tagihan prorata** agar penyewa dapat membedakannya dari tagihan bulanan penuh.
 
 ### `public/penyewa/dashboard.php`
 
@@ -100,8 +109,8 @@ Alurnya memakai pola: **tampilan → handler dashboard → controller → model/
 | `Model/Tagihan.php` | `INSERT INTO tagihan` serta array `execute()` | Menyimpan kolom tagihan dengan parameter PDO, bukan menempelkan input ke SQL. |
 | `Model/Tagihan.php` | `tanggalValid()` | Memastikan tanggal benar-benar tanggal kalender dalam format `YYYY-MM-DD`. |
 | `Model/Pengajuan_sewa.php` | `require_once Tagihan.php` dan `new Tagihan($this->db)` | Memakai model tagihan dengan koneksi yang sama agar semua tagihan bulanan ikut transaksi persetujuan kontrak. |
-| `Model/Pengajuan_sewa.php` | loop `buatTagihan()` berdasarkan `durasi` | Membuat satu tagihan penuh berstatus `belum_bayar` untuk setiap bulan; kegagalan satu tagihan membatalkan seluruh transaksi. |
-| `Model/Pengajuan_sewa.php` | `tambahBulan()` | Menghitung batas periode dan tanggal akhir kontrak dengan mempertahankan hari awal atau memakai hari terakhir bulan jika tanggal itu tidak tersedia. |
+| `Model/Pengajuan_sewa.php` | `buatJadwalTagihan()` dan loop `buatTagihan()` | Membuat tagihan per bulan kalender; periode awal/akhir yang tidak penuh diprorata. Kegagalan satu tagihan membatalkan seluruh transaksi. |
+| `Model/Pengajuan_sewa.php` | `tambahBulan()` | Menghitung tanggal akhir kontrak dengan mempertahankan hari mulai atau memakai hari terakhir bulan jika tanggal itu tidak tersedia. |
 | `Controller/Tagihancontroller.php` | `index()` / `milikSaya()` | Menghubungkan daftar tagihan dashboard ke controller dan membatasi hasil sesuai pemilik atau penyewa yang sedang login. |
 | `Controller/Tagihancontroller.php` | `detail()` | Memastikan pemilik atau penyewa memang terkait dengan tagihan sebelum detail dikembalikan. |
 | `Controller/Tagihancontroller.php` | `buat()` | Menyediakan validasi tagihan manual; belum dipanggil dashboard karena tagihan bulanan sudah dibuat otomatis saat persetujuan sewa. |
@@ -112,6 +121,9 @@ Alurnya memakai pola: **tampilan → handler dashboard → controller → model/
 | `views/partials-penyewa/payments.php` | `img.qris-payment-image` | Menampilkan QR pemilik dari `public/assets/img/qris-pemilik.jpeg`. |
 | `views/partials-penyewa/payments.php` | `money($sisaTagihan)` | Menunjukkan nominal yang harus dibayar berdasarkan sisa tagihan, bukan input bebas. |
 | `views/partials-penyewa/payments.php` | `data-qris-only` | Mengelompokkan tanggal, upload bukti, dan tombol kirim yang hanya dipakai untuk QRIS. |
+| `views/partials-penyewa/payments.php` | `selectedBill` dan `#payment-form` | Menampilkan satu formulir untuk tagihan yang dipilih, bukan menanam semua formulir di setiap baris tabel. |
+| `views/partials-penyewa/payments.php` | `$isProrata` | Memberi label pada periode awal/akhir yang tidak mencakup satu bulan kalender penuh. |
+| `Model/Tagihan.php` | pengurutan `getByPenyewa()` | Menampilkan jatuh tempo terdekat lebih dahulu sehingga tagihan saat mulai sewa mudah ditemukan. |
 | `public/assets/js/dashboard.js` | `updatePaymentMethod()` | Menampilkan panel sesuai pilihan; saat tunai, field bukti QRIS dinonaktifkan. |
 | `public/assets/css/dashboard.css` | `.qris-payment-panel`, `.cash-payment-panel`, `.qris-payment-image` | Mengatur tata letak QR, instruksi tunai, dan ukuran gambar QR. |
 | `public/assets/img/qris-pemilik.jpeg` | gambar QR | Aset gambar QR yang dipasang pada panel pembayaran. Pastikan akun penerimanya benar sebelum sistem dipakai. |

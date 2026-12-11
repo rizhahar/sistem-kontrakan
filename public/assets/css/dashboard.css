@@ -443,6 +443,62 @@ button:disabled {
     gap: 12px;
 }
 
+/* Ringkasan tagihan menjaga form pembayaran tetap terpisah dari tabel daftar tagihan. */
+.payment-checkout-panel {
+    max-width: 960px;
+}
+
+.payment-checkout-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+    padding: 14px;
+    border: 1px solid #dfe7f0;
+    border-radius: 12px;
+    background: #f8fbff;
+}
+
+.payment-checkout-summary > div {
+    display: grid;
+    gap: 5px;
+}
+
+.payment-checkout-summary span {
+    color: #718096;
+    font-size: 11px;
+}
+
+.payment-checkout-summary strong {
+    color: #19314d;
+    font-size: 13px;
+}
+
+.payment-checkout-form {
+    display: grid;
+    gap: 12px;
+    max-width: 760px;
+}
+
+.payment-checkout-form > label {
+    max-width: 420px;
+}
+
+.payment-checkout-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.payment-checkout-form [data-qris-only] {
+    display: grid;
+    gap: 10px;
+}
+
+.payment-checkout-form .qris-payment-panel {
+    grid-template-columns: minmax(120px, 180px) minmax(0, 1fr);
+}
+
 /* Panel metode pembayaran menjaga QR dan petunjuk tunai tetap mudah dibedakan. */
 .payment-amount-panel {
     display: grid;
@@ -553,6 +609,14 @@ button:disabled {
 
 @media (max-width: 520px) {
     .qris-payment-panel {
+        grid-template-columns: 1fr;
+    }
+
+    .payment-checkout-fields {
+        grid-template-columns: 1fr;
+    }
+
+    .payment-checkout-form .qris-payment-panel {
         grid-template-columns: 1fr;
     }
 }
@@ -977,6 +1041,15 @@ td small {
     color: #9aa6b5;
     font-size: 9px;
     line-height: 1.45;
+}
+
+.bill-proration-label {
+    width: max-content;
+    padding: 2px 6px;
+    border-radius: 10px;
+    color: #176fbd;
+    background: #edf6ff;
+    font-weight: 700;
 }
 
 .rejection-reason {
