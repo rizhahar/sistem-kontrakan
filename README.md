@@ -19,36 +19,83 @@ Struktur proyek dibuat sederhana tanpa folder induk frontend/backend:
 
 Controller memakai `Model/AuthTrait.php` untuk session dan pemeriksaan role. Session user memakai key `id_user`, `nama`, `email`, `no_hp`, dan `role`.
 
-## Struktur view dashboard
-
-View dashboard dipisahkan berdasarkan tanggung jawab agar perubahan tampilan lebih mudah dicari:
+## Struktur proyek
 
 ```text
-views/
-├── components/
-│   └── dashboard/
-│       ├── navigation/
-│       │   ├── sidebar-pemilik.php
-│       │   └── sidebar-penyewa.php
-│       ├── topbar/
-│       │   ├── pemilik.php
-│       │   └── penyewa.php
-│       └── feedback/
-│           ├── pemilik.php
-│           └── penyewa.php
-├── forms/
-│   └── unit-form.php
-├── partials-pemilik/       # Isi tab dashboard pemilik
-├── partials-penyewa/       # Isi tab dashboard penyewa
-├── dashboard-pemilik.php   # Kerangka dan pemilih tab pemilik
-└── dashboard-penyewa.php  # Kerangka dan pemilih tab penyewa
+.
+├── Config/
+│   └── Koneksi.php                 # Koneksi database
+├── Controller/                     # Pengatur alur request dan proses aplikasi
+│   ├── Alokasipembayarancontroller.php
+│   ├── AuthPageController.php
+│   ├── Authcontroller.php
+│   ├── HomeController.php
+│   ├── Kontrakancontroller.php
+│   ├── Notifikasicontroller.php
+│   ├── Pengajuansewacontroller.php
+│   ├── Pengakhiransewacontroller.php
+│   ├── Riwayattunggakancontroller.php
+│   ├── Sewacontroller.php
+│   ├── Tagihancontroller.php
+│   ├── Transaksicontroller.php
+│   └── Usercontroller.php
+├── Model/                          # Akses database dan logika data
+│   ├── Alokasi_pembayaran.php
+│   ├── AuthTrait.php
+│   ├── Base_model.php
+│   ├── Kontrakan.php
+│   ├── Notifikasi.php
+│   ├── Pengajuan_sewa.php
+│   ├── Pengakhiran_sewa.php
+│   ├── Riwayat_tunggakan.php
+│   ├── Sewa.php
+│   ├── Tagihan.php
+│   ├── Transaksi.php
+│   └── User.php
+├── public/                         # Entry point web dan aset publik
+│   ├── assets/
+│   │   ├── css/                    # Gaya halaman dan dashboard
+│   │   ├── img/                    # Gambar unit dan QRIS
+│   │   └── js/                     # JavaScript halaman dan dashboard
+│   ├── pemilik/
+│   │   ├── dashboard.php
+│   │   └── unit-form.php
+│   ├── penyewa/
+│   │   └── dashboard.php
+│   ├── bukti-pembayaran.php
+│   ├── index.php
+│   ├── logout.php
+│   └── reset-password.php
+├── views/                          # Template tampilan aplikasi
+│   ├── components/dashboard/
+│   │   ├── feedback/
+│   │   │   ├── pemilik.php
+│   │   │   └── penyewa.php
+│   │   ├── navigation/
+│   │   │   ├── sidebar-pemilik.php
+│   │   │   └── sidebar-penyewa.php
+│   │   └── topbar/
+│   │       ├── pemilik.php
+│   │       └── penyewa.php
+│   ├── forms/
+│   │   └── unit-form.php
+│   ├── partials-pemilik/           # Isi tab dashboard pemilik
+│   ├── partials-penyewa/           # Isi tab dashboard penyewa
+│   ├── dashboard-pemilik.php
+│   ├── dashboard-penyewa.php
+│   ├── home.php
+│   ├── login.php
+│   ├── registrasi.php
+│   └── reset-password.php
+├── .gitignore
+├── PENJELASAN_ALUR_TRANSAKSI.md
+├── README.md
+└── STATUS_ALUR.md
 ```
 
-### Catatan perubahan struktur
+### Catatan struktur
 
-- `dashboard-pemilik.php` dan `dashboard-penyewa.php` tetap menjadi entry point view. File ini sekarang memanggil komponen sidebar, topbar, dan feedback melalui `require __DIR__`, lalu memilih partial konten seperti sebelumnya.
-- Sidebar dipisah per role karena label menu, ikon, badge pengajuan, dan teks bantuan pemilik/penyewa berbeda.
-- Topbar dipisah per role; atribut `data-sidebar-toggle`, `aria-controls`, dan tautan profil tetap dipertahankan agar JavaScript dan navigasi tetap bekerja.
-- Kondisi pesan error dan notifikasi dipindahkan ke komponen `feedback/`. Pesan unit tetap hanya muncul pada tab unit pemilik, dan pesan pembayaran tetap mengikuti tab pembayaran terkait.
-- Form unit dipindahkan dari `views/navigasi/unit-form.php` ke `views/forms/unit-form.php`. Route publik tetap `public/pemilik/unit-form.php`; hanya lokasi file view yang berubah dan pemanggilnya sudah diperbarui.
-- Partial isi tab tetap berada di `partials-pemilik/` dan `partials-penyewa/`. Pemisahan ini hanya merapikan tanggung jawab template, bukan mengubah proses bisnis atau nama field/form.
+- File di `public/` menerima request web dan memanggil controller yang sesuai; aset CSS, JavaScript, dan gambar juga disimpan di sana.
+- Controller meneruskan proses aplikasi ke model, sedangkan model menangani akses data. Template tampilan berada di `views/`.
+- `dashboard-pemilik.php` dan `dashboard-penyewa.php` adalah kerangka dashboard. Keduanya memanggil komponen sidebar, topbar, feedback, dan partial isi tab.
+- Sidebar dan topbar dipisah per role karena menu, badge, dan informasi pemilik/penyewa berbeda. Form unit berada di `views/forms/`, sedangkan konten tab ada di folder `partials-pemilik/` dan `partials-penyewa/`.
