@@ -69,10 +69,13 @@ $profileMessage = (string) ($_SESSION['owner_profile_flash'] ?? '');
 $profileMessageType = (string) ($_SESSION['owner_profile_flash_type'] ?? 'success');
 $paymentMessage = (string) ($_SESSION['owner_payment_flash'] ?? '');
 $paymentMessageType = (string) ($_SESSION['owner_payment_flash_type'] ?? 'success');
+$notificationMessage = (string) ($_SESSION['owner_notification_flash'] ?? '');
+$notificationMessageType = (string) ($_SESSION['owner_notification_flash_type'] ?? 'success');
 unset($_SESSION['owner_payment_flash'], $_SESSION['owner_payment_flash_type']);
 unset($_SESSION['owner_application_flash'], $_SESSION['owner_application_flash_type']);
 unset($_SESSION['owner_unit_flash'], $_SESSION['owner_unit_flash_type']);
 unset($_SESSION['owner_profile_flash'], $_SESSION['owner_profile_flash_type']);
+unset($_SESSION['owner_notification_flash'], $_SESSION['owner_notification_flash_type']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $postedToken = $_POST['csrf_token'] ?? '';
@@ -109,6 +112,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     (int) ($_POST['id_tagihan'] ?? 0),
                     $_POST
                 ),
+                'mark_notification_read' => $notificationController->tandaiDibaca(
+                    (int) ($_POST['id_notifikasi'] ?? 0)
+                ),
 
                 default => ['status' => false, 'pesan' => 'Aksi tidak dikenal.'],
             };
@@ -122,8 +128,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         }
 
-        // Setelah keputusan diproses, kembali ke tab keuangan dan tampilkan pesannya.
-        if (in_array($applicationAction, ['verify_payment', 'record_cash'], true)) {
+        if ($applicationAction === 'mark_notification_read') {
+            $_SESSION['owner_notification_flash'] = $result['pesan'];
+            $_SESSION['owner_notification_flash_type'] = $result['status'] ? 'success' : 'error';
+            header('Location: dashboard.php?tab=notifications');
+        // Setelah keputusan pembayaran diproses, kembali ke tab keuangan.
+        } elseif (in_array($applicationAction, ['verify_payment', 'record_cash'], true)) {
             $_SESSION['owner_payment_flash'] = $result['pesan'];
             $_SESSION['owner_payment_flash_type'] = $result['status'] ? 'success' : 'error';
             header('Location: dashboard.php?tab=finance');

@@ -38,7 +38,7 @@
     <div class="panel-heading">
         <div>
             <h2>Tagihan penyewa</h2>
-            <p>Status dan tanggal jatuh tempo tagihan.</p>
+            <p>Tagihan yang lewat jatuh tempo ditandai menunggak tanpa tambahan denda.</p>
         </div>
     </div>
 

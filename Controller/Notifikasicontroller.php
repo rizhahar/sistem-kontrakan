@@ -28,4 +28,23 @@ class Notifikasicontroller
             (string) ($user['role'] ?? '')
         );
     }
+
+    // Tandai baca hanya untuk notifikasi milik role dan akun yang sedang login.
+    public function tandaiDibaca(int $idNotifikasi): array
+    {
+        if (!$this->isLogin()) {
+            return ['status' => false, 'pesan' => 'Akses ditolak.'];
+        }
+
+        $role = (string) ($this->getUserSession()['role'] ?? '');
+        $berhasil = $this->notifikasi->tandaiDibaca(
+            $idNotifikasi,
+            $this->currentUserId(),
+            $role
+        );
+
+        return $berhasil
+            ? ['status' => true, 'pesan' => 'Notifikasi ditandai sudah dibaca.']
+            : ['status' => false, 'pesan' => 'Notifikasi tidak ditemukan atau tidak dapat diperbarui.'];
+    }
 }

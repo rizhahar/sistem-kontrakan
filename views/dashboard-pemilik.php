@@ -66,6 +66,10 @@ $tabDescriptions = [
 ];
 [$pageTitle, $pageSubtitle] = $tabDescriptions[$tab];
 $initial = strtoupper(substr($userName, 0, 1));
+$unreadNotificationCount = count(array_filter(
+    $dashboardData['notifications'],
+    static fn (array $notification): bool => ($notification['status_baca'] ?? '') === 'belum_dibaca'
+));
 ?>
 <!DOCTYPE html>
 <html lang="id">

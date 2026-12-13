@@ -36,6 +36,8 @@ $navIcons = [
                 <span><?= $e($label) ?></span>
                 <?php if ($key === 'applications' && $dashboardData['stats']['pending'] > 0): ?>
                     <span class="nav-count"><?= (int) $dashboardData['stats']['pending'] ?></span>
+                <?php elseif ($key === 'notifications' && $unreadNotificationCount > 0): ?>
+                    <span class="nav-count"><?= (int) $unreadNotificationCount ?></span>
                 <?php endif; ?>
             </a>
         <?php endforeach; ?>

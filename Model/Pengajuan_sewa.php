@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/Base_model.php';
 require_once __DIR__ . '/Tagihan.php';
+require_once __DIR__ . '/Notifikasi.php';
 
 class PengajuanSewa extends Base_model
 {
@@ -10,7 +11,43 @@ class PengajuanSewa extends Base_model
 
     public function createPengajuan(array $data): bool
     {
-        return $this->insert($data);
+        $this->db->beginTransaction();
+
+        try {
+            $unitQuery = $this->db->prepare(
+                "SELECT id_user_pemilik, nama_unit
+                 FROM kontrakan
+                 WHERE id_kontrakan = :unit_id AND status_unit = 'tersedia'
+                 FOR UPDATE"
+            );
+            $unitQuery->execute(['unit_id' => (int) ($data['id_kontrakan'] ?? 0)]);
+            $unit = $unitQuery->fetch(PDO::FETCH_ASSOC);
+            if (!$unit || !$this->insert($data)) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            $idPengajuan = (int) $this->db->lastInsertId();
+            $notifikasi = new Notifikasi($this->db);
+            if (!$notifikasi->buatUntukPengguna(
+                (int) $unit['id_user_pemilik'],
+                'pemilik',
+                'Pengajuan sewa baru',
+                'Ada pengajuan sewa baru untuk unit ' . $unit['nama_unit'] . '.',
+                'pengajuan_' . $idPengajuan . '_diajukan'
+            )) {
+                throw new RuntimeException('Notifikasi pengajuan gagal dibuat.');
+            }
+
+            $this->db->commit();
+            return true;
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            error_log($error->getMessage());
+            return false;
+        }
     }
 
     public function getByPenyewa(int $idPenyewa): array
@@ -123,7 +160,7 @@ class PengajuanSewa extends Base_model
             }
 
             $unitQuery = $this->db->prepare(
-                "SELECT id_kontrakan, harga_sewa, status_unit
+                "SELECT id_kontrakan, harga_sewa, status_unit, nama_unit
                  FROM kontrakan
                  WHERE id_kontrakan = :unit_id AND id_user_pemilik = :owner_id
                  FOR UPDATE"
@@ -216,6 +253,17 @@ class PengajuanSewa extends Base_model
                 throw new RuntimeException('Status unit sudah berubah.');
             }
 
+            $notifikasi = new Notifikasi($this->db);
+            if (!$notifikasi->buatUntukPengguna(
+                (int) $application['id_user_penyewa'],
+                'penyewa',
+                'Pengajuan sewa disetujui',
+                'Pengajuan sewa unit ' . $unit['nama_unit'] . ' disetujui. Kontrak dan jadwal tagihan telah dibuat.',
+                'pengajuan_' . $idPengajuan . '_disetujui'
+            )) {
+                throw new RuntimeException('Notifikasi persetujuan pengajuan gagal dibuat.');
+            }
+
             $this->db->commit();
             return true;
         } catch (Throwable $error) {
@@ -229,37 +277,110 @@ class PengajuanSewa extends Base_model
 
     public function tolakPending(int $idPengajuan, int $idPemilik, string $alasan): bool
     {
-        $query = $this->db->prepare(
-            "UPDATE pengajuan_sewa p
-             JOIN kontrakan k ON k.id_kontrakan = p.id_kontrakan
-             SET p.status_pengajuan = 'ditolak', p.alasan_penolakan = :reason
-             WHERE p.id_pengajuan = :application_id
-               AND k.id_user_pemilik = :owner_id
-               AND p.status_pengajuan = 'pending'"
-        );
-        $query->execute([
-            'reason' => $alasan,
-            'application_id' => $idPengajuan,
-            'owner_id' => $idPemilik,
-        ]);
+        $this->db->beginTransaction();
 
-        return $query->rowCount() === 1;
+        try {
+            $detailQuery = $this->db->prepare(
+                "SELECT p.id_user_penyewa, k.nama_unit
+                 FROM pengajuan_sewa p
+                 JOIN kontrakan k ON k.id_kontrakan = p.id_kontrakan
+                 WHERE p.id_pengajuan = :application_id
+                   AND k.id_user_pemilik = :owner_id
+                   AND p.status_pengajuan = 'pending'
+                 FOR UPDATE"
+            );
+            $detailQuery->execute(['application_id' => $idPengajuan, 'owner_id' => $idPemilik]);
+            $detail = $detailQuery->fetch(PDO::FETCH_ASSOC);
+            if (!$detail) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            $query = $this->db->prepare(
+                "UPDATE pengajuan_sewa
+                 SET status_pengajuan = 'ditolak', alasan_penolakan = :reason
+                 WHERE id_pengajuan = :application_id AND status_pengajuan = 'pending'"
+            );
+            $query->execute(['reason' => $alasan, 'application_id' => $idPengajuan]);
+            if ($query->rowCount() !== 1) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            $notifikasi = new Notifikasi($this->db);
+            if (!$notifikasi->buatUntukPengguna(
+                (int) $detail['id_user_penyewa'],
+                'penyewa',
+                'Pengajuan sewa ditolak',
+                'Pengajuan sewa unit ' . $detail['nama_unit'] . ' ditolak. Alasan: ' . $alasan,
+                'pengajuan_' . $idPengajuan . '_ditolak'
+            )) {
+                throw new RuntimeException('Notifikasi penolakan pengajuan gagal dibuat.');
+            }
+
+            $this->db->commit();
+            return true;
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            error_log($error->getMessage());
+            return false;
+        }
     }
 
     public function batalkanPending(int $idPengajuan, int $idPenyewa): bool
     {
-        $query = $this->db->prepare(
-            "DELETE FROM pengajuan_sewa
-             WHERE id_pengajuan = :application_id
-               AND id_user_penyewa = :tenant_id
-               AND status_pengajuan = 'pending'"
-        );
-        $query->execute([
-            'application_id' => $idPengajuan,
-            'tenant_id' => $idPenyewa,
-        ]);
+        $this->db->beginTransaction();
 
-        return $query->rowCount() === 1;
+        try {
+            $detailQuery = $this->db->prepare(
+                "SELECT k.id_user_pemilik, k.nama_unit
+                 FROM pengajuan_sewa p
+                 JOIN kontrakan k ON k.id_kontrakan = p.id_kontrakan
+                 WHERE p.id_pengajuan = :application_id
+                   AND p.id_user_penyewa = :tenant_id
+                   AND p.status_pengajuan = 'pending'
+                 FOR UPDATE"
+            );
+            $detailQuery->execute(['application_id' => $idPengajuan, 'tenant_id' => $idPenyewa]);
+            $detail = $detailQuery->fetch(PDO::FETCH_ASSOC);
+            if (!$detail) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            $notifikasi = new Notifikasi($this->db);
+            if (!$notifikasi->buatUntukPengguna(
+                (int) $detail['id_user_pemilik'],
+                'pemilik',
+                'Pengajuan sewa dibatalkan',
+                'Pengajuan sewa untuk unit ' . $detail['nama_unit'] . ' dibatalkan oleh penyewa.',
+                'pengajuan_' . $idPengajuan . '_dibatalkan'
+            )) {
+                throw new RuntimeException('Notifikasi pembatalan pengajuan gagal dibuat.');
+            }
+
+            $query = $this->db->prepare(
+                "DELETE FROM pengajuan_sewa
+                 WHERE id_pengajuan = :application_id
+                   AND id_user_penyewa = :tenant_id
+                   AND status_pengajuan = 'pending'"
+            );
+            $query->execute(['application_id' => $idPengajuan, 'tenant_id' => $idPenyewa]);
+            if ($query->rowCount() !== 1) {
+                throw new RuntimeException('Pengajuan tidak dapat dibatalkan.');
+            }
+
+            $this->db->commit();
+            return true;
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            error_log($error->getMessage());
+            return false;
+        }
     }
 
     // Bagi masa kontrak ke periode kalender dan prorata hari pada bulan yang tidak penuh.

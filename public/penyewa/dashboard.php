@@ -82,9 +82,12 @@ $profileMessage = (string) ($_SESSION['profile_flash'] ?? '');
 $profileMessageType = (string) ($_SESSION['profile_flash_type'] ?? 'success');
 $paymentMessage = (string) ($_SESSION['payment_flash'] ?? '');
 $paymentMessageType = (string) ($_SESSION['payment_flash_type'] ?? 'success');
+$notificationMessage = (string) ($_SESSION['notification_flash'] ?? '');
+$notificationMessageType = (string) ($_SESSION['notification_flash_type'] ?? 'success');
 unset($_SESSION['application_flash'], $_SESSION['application_flash_type']);
 unset($_SESSION['profile_flash'], $_SESSION['profile_flash_type']);
 unset($_SESSION['payment_flash'], $_SESSION['payment_flash_type']);
+unset($_SESSION['notification_flash'], $_SESSION['notification_flash_type']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $postedToken = $_POST['csrf_token'] ?? '';
@@ -106,10 +109,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $_POST,
                     $_FILES['bukti'] ?? null
                 ),
+                'mark_notification_read' => $notificationController->tandaiDibaca(
+                    (int) ($_POST['id_notifikasi'] ?? 0)
+                ),
                 default => ['status' => false, 'pesan' => 'Aksi tidak dikenal.'],
             };
             $applicationMessage = $result['pesan'];
             $applicationMessageType = $result['status'] ? 'success' : 'error';
+
+            if ($action === 'mark_notification_read') {
+                $_SESSION['notification_flash'] = $applicationMessage;
+                $_SESSION['notification_flash_type'] = $applicationMessageType;
+                header('Location: dashboard.php?tab=notifications');
+                exit;
+            }
 
             if ($action === 'delete_account' && $result['status']) {
                 header('Location: ../index.php?page=login');

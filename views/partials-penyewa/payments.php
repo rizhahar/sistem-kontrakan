@@ -60,7 +60,7 @@ if ($requestedBillId !== false && $requestedBillId !== null) {
     <div class="panel-heading">
         <div>
             <h2>Daftar tagihan</h2>
-            <p>Tagihan dan status pembayaran kontrakanmu.</p>
+            <p>Tagihan yang lewat jatuh tempo ditandai menunggak tanpa tambahan denda.</p>
         </div>
     </div>
 

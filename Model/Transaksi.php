@@ -2,6 +2,7 @@
 <?php
 
 require_once __DIR__ . '/Base_model.php';
+require_once __DIR__ . '/Notifikasi.php';
 
 class Transaksi extends Base_model
 {
@@ -111,7 +112,7 @@ class Transaksi extends Base_model
         try {
             $stmt = $this->db->prepare(
                 'SELECT t.total_tagihan, t.status_tagihan, s.id_user_penyewa,
-                        k.id_user_pemilik
+                        k.id_user_pemilik, k.nama_unit
                  FROM tagihan t
                  JOIN sewa s ON s.id_kontrak_sewa = t.id_kontrak_sewa
                  JOIN kontrakan k ON k.id_kontrakan = s.id_kontrakan
@@ -177,6 +178,17 @@ class Transaksi extends Base_model
                 'amount' => $nominal,
             ]);
 
+            $notifikasi = new Notifikasi($this->db);
+            if (!$notifikasi->buatUntukPengguna(
+                (int) $bill['id_user_pemilik'],
+                'pemilik',
+                'Pembayaran menunggu verifikasi',
+                'Penyewa mengirim bukti pembayaran untuk tagihan unit ' . $bill['nama_unit'] . '.',
+                'transaksi_' . $idTransaksi . '_diajukan'
+            )) {
+                throw new RuntimeException('Notifikasi pembayaran gagal dibuat.');
+            }
+
             $this->db->commit();
             return $idTransaksi;
         } catch (Throwable $error) {
@@ -199,7 +211,7 @@ class Transaksi extends Base_model
         try {
             $stmt = $this->db->prepare(
                 'SELECT t.total_tagihan, t.status_tagihan, s.id_user_penyewa,
-                        k.id_user_pemilik
+                        k.id_user_pemilik, k.nama_unit
                  FROM tagihan t
                  JOIN sewa s ON s.id_kontrak_sewa = t.id_kontrak_sewa
                  JOIN kontrakan k ON k.id_kontrakan = s.id_kontrakan
@@ -250,6 +262,17 @@ class Transaksi extends Base_model
             $this->db->prepare("UPDATE tagihan SET status_tagihan = 'lunas' WHERE id_tagihan = :id")
                 ->execute(['id' => $idTagihan]);
 
+            $notifikasi = new Notifikasi($this->db);
+            if (!$notifikasi->buatUntukPengguna(
+                (int) $bill['id_user_penyewa'],
+                'penyewa',
+                'Pembayaran tunai dicatat',
+                'Pemilik telah mencatat pembayaran tunai untuk tagihan unit ' . $bill['nama_unit'] . '.',
+                'transaksi_' . $idTransaksi . '_tunai'
+            )) {
+                throw new RuntimeException('Notifikasi pembayaran tunai gagal dibuat.');
+            }
+
             $this->db->commit();
             return true;
         } catch (Throwable $error) {
@@ -276,7 +299,7 @@ class Transaksi extends Base_model
         try {
             $stmt = $this->db->prepare(
                 'SELECT tr.status_transaksi, a.id_tagihan, a.nominal_alokasi,
-                        t.total_tagihan
+                        t.total_tagihan, s.id_user_penyewa, k.nama_unit
                  FROM transaksi tr
                  JOIN alokasi_pembayaran a ON a.id_transaksi = tr.id_transaksi
                  JOIN tagihan t ON t.id_tagihan = a.id_tagihan
@@ -317,6 +340,24 @@ class Transaksi extends Base_model
             ) {
                 $this->db->prepare("UPDATE tagihan SET status_tagihan = 'lunas' WHERE id_tagihan = :id")
                     ->execute(['id' => (int) $payment['id_tagihan']]);
+            }
+
+            $notifikasi = new Notifikasi($this->db);
+            $judul = $keputusan === 'terima'
+                ? 'Pembayaran berhasil diverifikasi'
+                : 'Pembayaran ditolak';
+            $pesan = $keputusan === 'terima'
+                ? 'Pembayaran untuk tagihan unit ' . $payment['nama_unit'] . ' telah diverifikasi.'
+                : 'Pembayaran untuk tagihan unit ' . $payment['nama_unit'] . ' ditolak. Silakan periksa kembali bukti pembayaran.';
+            $statusNotifikasi = $keputusan === 'terima' ? 'diterima' : 'ditolak';
+            if (!$notifikasi->buatUntukPengguna(
+                (int) $payment['id_user_penyewa'],
+                'penyewa',
+                $judul,
+                $pesan,
+                'transaksi_' . $idTransaksi . '_' . $statusNotifikasi
+            )) {
+                throw new RuntimeException('Notifikasi hasil pembayaran gagal dibuat.');
             }
 
             $this->db->commit();

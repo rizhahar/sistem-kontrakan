@@ -2,6 +2,7 @@
 <?php
 
 require_once __DIR__ . '/Base_model.php';
+require_once __DIR__ . '/Notifikasi.php';
 
 class Tagihan extends Base_model
 {
@@ -138,7 +139,106 @@ class Tagihan extends Base_model
     }
 
 
-// Mengambil tagihan unit pemilik beserta identitas penyewa, unit, dan status pembayarannya.
+    /**
+     * Tandai tagihan yang sudah melewati jatuh tempo tanpa menambah nominal.
+     * Dipanggil saat dashboard memuat daftar tagihan; pembaruan hanya terjadi
+     * sekali karena hanya status belum_bayar yang diproses.
+     */
+    public function tandaiLewatJatuhTempo(?string $tanggalHariIni = null): int
+    {
+        $hariIni = $tanggalHariIni ?? date('Y-m-d');
+        if (!$this->tanggalValid($hariIni)) {
+            throw new InvalidArgumentException('Tanggal pemeriksaan tidak valid.');
+        }
+
+        $this->db->beginTransaction();
+
+        try {
+            $stmt = $this->db->prepare(
+                "SELECT t.id_tagihan, s.id_user_penyewa,
+                        k.id_user_pemilik, k.nama_unit
+                 FROM tagihan t
+                 JOIN sewa s ON s.id_kontrak_sewa = t.id_kontrak_sewa
+                 JOIN kontrakan k ON k.id_kontrakan = s.id_kontrakan
+                 WHERE t.status_tagihan = 'belum_bayar'
+                   AND t.tanggal_jatuh_tempo < :today
+                 ORDER BY t.id_tagihan
+                 FOR UPDATE"
+            );
+            $stmt->execute(['today' => $hariIni]);
+            $tagihanTerlambat = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            $ubahStatus = $this->db->prepare(
+                "UPDATE tagihan
+                 SET status_tagihan = 'menunggak'
+                 WHERE id_tagihan = :bill_id
+                   AND status_tagihan = 'belum_bayar'
+                   AND tanggal_jatuh_tempo < :today"
+            );
+            $catatRiwayat = $this->db->prepare(
+                'INSERT INTO riwayat_tunggakan
+                    (id_user_pemilik, id_tagihan, tanggal_tindakan, jenis_tindakan, catatan)
+                 VALUES (:owner_id, :bill_id, :action_date, \'otomatis_menunggak\', :note)'
+            );
+
+            $jumlahDiubah = 0;
+            foreach ($tagihanTerlambat as $tagihan) {
+                $ubahStatus->execute([
+                    'bill_id' => (int) $tagihan['id_tagihan'],
+                    'today' => $hariIni,
+                ]);
+                if ($ubahStatus->rowCount() !== 1) {
+                    continue;
+                }
+
+                $catatRiwayat->execute([
+                    'owner_id' => (int) $tagihan['id_user_pemilik'],
+                    'bill_id' => (int) $tagihan['id_tagihan'],
+                    'action_date' => $hariIni,
+                    'note' => 'Tagihan ditandai menunggak setelah melewati jatuh tempo. Tidak ada denda.',
+                ]);
+
+                $notifikasi = new Notifikasi($this->db);
+                $referensi = 'tagihan_' . (int) $tagihan['id_tagihan'];
+                foreach ([
+                    [
+                        (int) $tagihan['id_user_pemilik'],
+                        'pemilik',
+                        'Tagihan Melewati Jatuh Tempo',
+                        'Tagihan unit ' . $tagihan['nama_unit'] . ' telah melewati jatuh tempo.',
+                    ],
+                    [
+                        (int) $tagihan['id_user_penyewa'],
+                        'penyewa',
+                        'Tagihan Melewati Jatuh Tempo',
+                        'Tagihan unit ' . $tagihan['nama_unit'] . ' telah melewati jatuh tempo. Tidak ada denda.',
+                    ],
+                ] as [$idPenerima, $rolePenerima, $judul, $pesan]) {
+                    if (!$notifikasi->buatUntukPengguna(
+                        $idPenerima,
+                        $rolePenerima,
+                        $judul,
+                        $pesan,
+                        $referensi
+                    )) {
+                        throw new RuntimeException('Notifikasi tunggakan gagal dibuat.');
+                    }
+                }
+
+                $jumlahDiubah++;
+            }
+
+            $this->db->commit();
+            return $jumlahDiubah;
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            throw $error;
+        }
+    }
+
+    // Mengambil tagihan unit pemilik beserta identitas penyewa, unit, dan status pembayarannya.
 public function getByPemilik(int $idPemilik): array
 {
     $sql = "SELECT t.*, s.id_user_penyewa, s.id_kontrakan,

@@ -3,7 +3,17 @@
 /** @var callable $e Fungsi escape dari template induk. */
 /** @var callable $statusClass Formatter status dari template induk. */
 /** @var callable $date Formatter tanggal dari template induk. */
+/** @var string $csrfToken Token keamanan formulir. */
+/** @var string $notificationMessage Pesan hasil aksi notifikasi. */
+/** @var string $notificationMessageType Jenis pesan hasil aksi. */
+/** @var int $unreadNotificationCount Jumlah notifikasi belum dibaca. */
 ?>
+
+<?php if ($notificationMessage !== ''): ?>
+    <div class="alert alert-<?= $e($notificationMessageType) ?>" role="status">
+        <?= $e($notificationMessage) ?>
+    </div>
+<?php endif; ?>
 
 <section class="panel">
     <div class="panel-heading">
@@ -12,7 +22,7 @@
             <p>Informasi dan pengingat untuk akun pemilik.</p>
         </div>
         <span class="table-count">
-            <?= count($dashboardData['notifications']) ?> notifikasi
+            <?= (int) $unreadNotificationCount ?> belum dibaca
         </span>
     </div>
 
@@ -36,6 +46,14 @@
                         </div>
                         <p><?= $e($notification['pesan']) ?></p>
                         <small><?= $date($notification['tanggal_dibuat']) ?></small>
+                        <?php if ($notification['status_baca'] === 'belum_dibaca'): ?>
+                            <form method="post" action="?tab=notifications">
+                                <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
+                                <input type="hidden" name="action" value="mark_notification_read">
+                                <input type="hidden" name="id_notifikasi" value="<?= (int) $notification['id_notifikasi'] ?>">
+                                <button class="button button-outline button-small" type="submit">Tandai sudah dibaca</button>
+                            </form>
+                        <?php endif; ?>
                     </div>
                 </article>
             <?php endforeach; ?>

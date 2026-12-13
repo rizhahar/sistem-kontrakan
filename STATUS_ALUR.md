@@ -31,10 +31,25 @@
 - Bukti disimpan di `storage/payment-proofs` dan hanya dapat dibaca melalui `public/bukti-pembayaran.php` oleh penyewa atau pemilik yang terkait.
 - Pembayaran tunai tidak diajukan dari akun penyewa. Setelah uang diterima langsung, pemilik mencatatnya dari tab `finance`; transaksi menjadi terverifikasi dan tagihan menjadi lunas.
 
+## Tunggakan tanpa denda
+
+- Saat dashboard memuat daftar tagihan, tagihan berstatus `belum_bayar` yang tanggal jatuh temponya sudah lewat otomatis berubah menjadi `menunggak`. Tagihan yang jatuh tempo hari ini belum dianggap terlambat.
+- Perubahan status hanya dilakukan sekali dan dicatat ke `riwayat_tunggakan` menggunakan kolom yang tersedia. Total tagihan dan jatuh tempo tidak diubah; tidak ada perhitungan atau penambahan denda.
+- Pemeriksaan berjalan ketika dashboard pemilik atau penyewa dibuka; proyek tugas ini tidak memerlukan cron atau Task Scheduler.
+- Status `menunggak` tetap bisa dibayar melalui alur pembayaran yang sama; tagihan menjadi `lunas` setelah pembayaran tunai dicatat atau pembayaran QRIS diverifikasi.
+
+## Notifikasi otomatis
+
+- Notifikasi dibuat saat penyewa mengirim atau membatalkan pengajuan sewa, pemilik menyetujui/menolak pengajuan, penyewa mengirim pembayaran, pemilik memverifikasi/menolak pembayaran, pemilik mencatat pembayaran tunai, atau tagihan berubah menjadi menunggak.
+- Pembuatan notifikasi disimpan dalam transaksi database yang sama dengan perubahan bisnis terkait agar tidak ada perubahan status tanpa notifikasi yang menyertainya.
+- Notifikasi baru disimpan per penerima, memakai status database `belum_dibaca` dan `dibaca`. Pemilik dan penyewa dapat menandai notifikasi miliknya sebagai dibaca; badge menu menampilkan jumlah yang belum dibaca.
+- Data lama yang mengisi dua kolom penerima pada satu baris dipisahkan saat salah satu penerima menandainya dibaca, sehingga status baca kedua akun tidak saling mengubah.
+- Notifikasi pengakhiran sewa belum dibuat otomatis karena alur pengakhiran belum aktif di dashboard.
+
 ## Belum punya aksi
 
-- Notifikasi belum dibuat otomatis saat pengajuan atau pembayaran diproses dan belum ada aksi tandai dibaca.
-- Pengakhiran/perpanjangan kontrak dan riwayat tunggakan belum punya form atau route aktif.
+- Daftar dan status tunggakan tampil di tabel tagihan; halaman khusus untuk membaca riwayat tindakan belum dipasang pada dashboard.
+- Pengakhiran/perpanjangan kontrak belum punya form atau route aktif.
 - Aksi pembuatan tagihan manual `Tagihancontroller::buat()` belum memiliki form di dashboard; tagihan bulanan tetap dibuat otomatis saat persetujuan pengajuan.
 - Hapus unit belum punya aksi pada halaman pemilik.
 - Pengubahan profil hanya mencakup nama, email, dan nomor telepon; ubah password dan hapus akun belum diaktifkan.
@@ -46,7 +61,7 @@ Jangan salin modul clone mentah-mentah: sesuaikan skema database dan session akt
 - Semua file PHP di clone lolos pemeriksaan sintaks, tetapi itu tidak menjamin query dan alurnya cocok.
 - DSN `Config/Koneksi.php` di clone salah; backend aktif memakai DSN yang sudah diperbaiki.
 - `Tagihan` clone memakai kolom `jumlah_terbayar` yang tidak ada di dump ini, serta status `belum bayar` yang berbeda dari `belum_bayar`.
-- `Notifikasi` clone memfilter `keterangan` dengan awalan `pemilik:`/`penyewa:`, sedangkan data dump memakai nilai seperti `transaksi_2`; status `sudah_dibaca` juga berbeda dari `dibaca`. Model aktif hanya membaca notifikasi sesuai pemilik/penyewa dan belum mengubah status baca.
+- `Notifikasi` clone memfilter `keterangan` dengan awalan `pemilik:`/`penyewa:` dan menggunakan status `sudah_dibaca`; pola itu tidak cocok dengan skema aktif. Model aktif memilih penerima melalui kolom ID pemilik/penyewa dan memakai status `belum_dibaca`/`dibaca`.
 - Controller transaksi clone memakai session lama yang datar dan me-require `Trait/Notifikasi.php`, file yang tidak ada di clone.
 
 Karena itu, modul berikutnya perlu disesuaikan dengan skema dan session backend aktif sebelum dipasang ke halaman.

@@ -10,7 +10,23 @@ Alurnya memakai pola: **tampilan → handler dashboard → controller → model/
 3. Controller memastikan penyewa memiliki tagihan tersebut, menghitung sisa tagihan di server, memvalidasi tanggal/metode, dan menyimpan bukti.
 4. Model membuat baris `transaksi` dan `alokasi_pembayaran` secara atomik dengan status `menunggu_verifikasi`.
 5. Pemilik membuka bukti lalu memilih terima atau tolak. Jika diterima, transaksi menjadi `terverifikasi` dan tagihan menjadi `lunas` setelah jumlah terverifikasi mencapai totalnya. Jika ditolak, status transaksi menjadi `ditolak` dan tagihan tetap belum lunas.
-6. Jika penyewa membayar cash langsung, pemilik memilih **Catat cash** setelah uang diterima. Sistem langsung menyimpan transaksi tunai sebagai `terverifikasi` dan melunasi tagihan.
+- Jika penyewa membayar cash langsung, pemilik memilih **Catat cash** setelah uang diterima. Sistem langsung menyimpan transaksi tunai sebagai `terverifikasi` dan melunasi tagihan.
+
+## Tunggakan tanpa denda
+
+- Saat dashboard pemilik atau penyewa memuat daftar tagihan, sistem mencari tagihan berstatus `belum_bayar` dengan `tanggal_jatuh_tempo` sebelum hari ini.
+- Status tagihan tersebut diubah menjadi `menunggak` dan satu catatan `otomatis_menunggak` disimpan ke `riwayat_tunggakan`. Pembaruan hanya menargetkan status `belum_bayar`, jadi membuka dashboard berulang kali tidak menggandakan riwayat.
+- Nominal tagihan dan tanggal jatuh tempo tidak diubah. Tidak ada kolom, perhitungan, atau penambahan denda dalam alur ini.
+- Pemeriksaan berjalan ketika dashboard diakses; proyek tugas ini tidak memerlukan cron atau Task Scheduler. Status bisa diperbarui saat dashboard dibuka setelah tanggal jatuh tempo lewat.
+- Tagihan `menunggak` dapat dibayar lewat alur pembayaran yang sama dan berubah menjadi `lunas` sesudah pembayaran terverifikasi.
+
+## Notifikasi otomatis
+
+- Notifikasi dikirim sebagai catatan database ketika penyewa membuat atau membatalkan pengajuan, pemilik menerima atau menolak pengajuan, pembayaran QRIS dikirim, pembayaran diverifikasi atau ditolak, pembayaran tunai dicatat, atau tagihan ditandai menunggak.
+- Notifikasi dibuat di transaksi database yang sama dengan perubahan pengajuan/pembayaran/tagihan. Jika penyimpanan notifikasi gagal, perubahan tersebut ikut dibatalkan agar pengguna tidak menerima hasil yang setengah tersimpan.
+- Setiap notifikasi baru hanya memiliki satu penerima. Referensi `keterangan` dibuat per kejadian untuk mencegah pengiriman ulang; status menggunakan nilai skema aktif `belum_dibaca` dan `dibaca`.
+- Tab notifikasi pemilik dan penyewa menampilkan jumlah yang belum dibaca dan menyediakan tombol **Tandai sudah dibaca**. Server memeriksa kepemilikan notifikasi. Baris data lama yang berisi dua penerima dipisah saat salah satu akun membacanya.
+- Alur pengakhiran sewa belum aktif di dashboard, jadi belum menghasilkan notifikasi otomatis.
 
 ## Pembuatan tagihan bulanan saat persetujuan sewa
 

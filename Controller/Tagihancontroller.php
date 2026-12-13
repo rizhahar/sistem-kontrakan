@@ -33,6 +33,9 @@ class Tagihancontroller
             return [];
         }
 
+        // Perbarui status lewat jatuh tempo sebelum daftar tagihan ditampilkan.
+        $this->tagihan->tandaiLewatJatuhTempo();
+
         // Ambil tagihan yang hanya terkait unit milik pemilik yang sedang login.
         return array_map(
             [$this, 'hitungSisa'],
@@ -46,6 +49,9 @@ class Tagihancontroller
         if (!$this->isLogin() || !$this->hasRole('penyewa')) {
             return [];
         }
+
+        // Perbarui status lewat jatuh tempo sebelum daftar tagihan ditampilkan.
+        $this->tagihan->tandaiLewatJatuhTempo();
 
         // currentUserId() mengikuti struktur session aktif, bukan key session lama.
         return array_map(
