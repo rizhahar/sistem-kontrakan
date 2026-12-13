@@ -19,11 +19,6 @@ Struktur proyek dibuat sederhana tanpa folder induk frontend/backend:
 
 Controller memakai `Model/AuthTrait.php` untuk session dan pemeriksaan role. Session user memakai key `id_user`, `nama`, `email`, `no_hp`, dan `role`.
 
-## Menjalankan lokal
-
-Dengan document root Laragon mengarah ke folder proyek, buka `/public/`. File SQL database tersedia di `db_kontrakanku (1).sql`.
-
-
 ## Struktur view dashboard
 
 View dashboard dipisahkan berdasarkan tanggung jawab agar perubahan tampilan lebih mudah dicari:

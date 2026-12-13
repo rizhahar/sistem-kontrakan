@@ -3,6 +3,7 @@
 /** @var string $tab */
 /** @var callable $e */
 /** @var string $csrfToken */
+/** @var int $unreadNotificationCount */
 
 // Sidebar penyewa memuat menu portal penyewa dan aksi keluar dari akun.
 $navIcons = [

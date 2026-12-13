@@ -3,6 +3,7 @@
 /** @var string $tab */
 /** @var callable $e */
 /** @var string $csrfToken */
+/** @var int $unreadNotificationCount */
 /** @var array<string, mixed> $dashboardData */
 
 // Sidebar pemilik menjaga navigasi, badge pengajuan, dan tombol keluar dalam satu komponen.
