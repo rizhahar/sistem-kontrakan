@@ -28,6 +28,7 @@ require_once __DIR__ . '/../../Controller/Notifikasicontroller.php';
 require_once __DIR__ . '/../../Controller/Usercontroller.php';
 require_once __DIR__ . '/../../Controller/Transaksicontroller.php';
 require_once __DIR__ . '/../../Controller/Tagihancontroller.php';
+require_once __DIR__ . '/../../Controller/Riwayattunggakancontroller.php';
 $applicationController = new Pengajuansewacontroller($pdo);
 $unitController = new Kontrakancontroller($pdo);
 $leaseController = new Sewacontroller($pdo);
@@ -37,6 +38,7 @@ $userController = new Usercontroller($pdo);
 $transactionController = new Transaksicontroller($pdo);
 // Data tagihan dashboard dimuat melalui controller dengan koneksi yang sama.
 $billController = new Tagihancontroller($pdo);
+$overdueController = new Riwayattunggakancontroller($pdo);
 $profileData = $userController->detail() ?: $_SESSION['user'];
 $userId = (int) ($_SESSION['user']['id_user'] ?? 0);
 $tabList = [
@@ -159,6 +161,7 @@ $dashboardData = [
     'tenants' => [],
     'contracts' => [],
     'bills' => [],
+    'overdue_history' => [],
     'transactions' => [],
     'notifications' => [],
     'stats' => ['units' => 0, 'available' => 0, 'pending' => 0, 'outstanding' => 0],
@@ -231,6 +234,8 @@ try {
     $dashboardData['contracts'] = $leaseController->index();
     // Controller memfilter tagihan ke unit milik pemilik yang sedang login.
     $dashboardData['bills'] = $billController->index();
+    // Riwayat tindakan tunggakan hanya untuk unit milik pemilik yang login.
+    $dashboardData['overdue_history'] = $overdueController->riwayatPemilik();
     // Riwayat pengajuan dan pembayaran yang ditujukan kepada pemilik ini.
     $dashboardData['transactions'] = $fetchAll(
         $pdo,

@@ -136,6 +136,52 @@ if ($requestedBillId !== false && $requestedBillId !== null) {
     <?php endif; ?>
 </section>
 
+<section class="panel finance-panel">
+    <div class="panel-heading">
+        <div>
+            <h2>Riwayat tunggakan</h2>
+            <p>Catatan tagihan yang pernah melewati jatuh tempo. Tidak ada denda.</p>
+        </div>
+    </div>
+
+    <?php if (!$tenantData['overdue_history']): ?>
+        <div class="empty-state">
+            <span>✓</span>
+            <strong>Belum ada riwayat tunggakan</strong>
+            <p>Riwayat akan tercatat di sini jika tagihan melewati jatuh tempo.</p>
+        </div>
+    <?php else: ?>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Tanggal dicatat</th>
+                        <th>Unit</th>
+                        <th>Jatuh tempo</th>
+                        <th>Status tagihan</th>
+                        <th>Catatan</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($tenantData['overdue_history'] as $history): ?>
+                        <tr>
+                            <td><?= $date($history['tanggal_tindakan']) ?></td>
+                            <td><?= $e($history['nama_unit']) ?></td>
+                            <td><?= $date($history['tanggal_jatuh_tempo']) ?></td>
+                            <td>
+                                <span class="status <?= $statusClass($history['status_tagihan']) ?>">
+                                    <?= $e(str_replace('_', ' ', $history['status_tagihan'])) ?>
+                                </span>
+                            </td>
+                            <td><?= $e($history['catatan']) ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    <?php endif; ?>
+</section>
+
 <?php if ($selectedBill !== null): ?>
     <section class="panel finance-panel payment-checkout-panel" id="payment-form">
         <div class="panel-heading">
