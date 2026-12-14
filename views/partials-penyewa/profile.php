@@ -31,7 +31,7 @@
         <?php endif; ?>
 
         <!-- Form ini mengirim perubahan profil ke Usercontroller setelah token CSRF dicek. -->
-        <form class="application-form" method="post" action="?tab=profile">
+        <form class="application-form" method="post" action="profil-action.php">
             <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
             <input type="hidden" name="action" value="update_profile">
 
@@ -76,7 +76,7 @@
         <section class="account-danger-zone" aria-labelledby="delete-account-title">
             <h3 id="delete-account-title">Hapus akun</h3>
             <p>Penghapusan akun tidak dapat dibatalkan. Akun tidak bisa dihapus jika masih memiliki kontrak aktif atau tagihan yang belum dibayar.</p>
-            <form class="application-form" method="post" action="?tab=profile" onsubmit="return confirm('Yakin ingin menghapus akun secara permanen?')">
+            <form class="application-form" method="post" action="profil-action.php" onsubmit="return confirm('Yakin ingin menghapus akun secara permanen?')">
                 <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
                 <input type="hidden" name="action" value="delete_account">
                 <div class="form-field">

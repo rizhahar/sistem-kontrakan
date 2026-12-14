@@ -59,6 +59,23 @@ class Kontrakancontroller
         return $this->kontrakan->updateKontrakan($id, $this->currentUserId(), $unit);
     }
 
+    // Hapus hanya unit yang belum memiliki pengajuan atau riwayat kontrak.
+    public function delete(int $id): array
+    {
+        if (!$this->hasRole('pemilik') || $id < 1) {
+            return ['status' => false, 'pesan' => 'Akses ditolak.'];
+        }
+
+        if (!$this->kontrakan->deleteKontrakan($id, $this->currentUserId())) {
+            return [
+                'status' => false,
+                'pesan' => 'Unit tidak ditemukan, sedang disewa, atau memiliki riwayat pengajuan/kontrak sehingga tidak dapat dihapus.',
+            ];
+        }
+
+        return ['status' => true, 'pesan' => 'Unit berhasil dihapus.'];
+    }
+
     // Status "disewa" hanya berubah saat pengajuan sewa disetujui.
     public function changeStatus(int $id, string $status): bool
     {

@@ -8,6 +8,9 @@
 - Pemilik menerima/menolak pengajuan. Saat disetujui, kontrak dan jadwal tagihan bulanan dibuat melalui `Model/Tagihan.php` dalam satu transaksi database; periode yang tidak penuh dihitung prorata.
 - Pemilik dan penyewa dapat mengubah nama, email, dan nomor telepon dari tab profil melalui `Controller/Usercontroller.php`.
 - Daftar tagihan pada dashboard pemilik dan penyewa dimuat melalui `Controller/Tagihancontroller.php`.
+- Penyewa dapat mengajukan pengakhiran sewa; pemilik dapat menolak atau menyetujui. Persetujuan mensyaratkan tagihan sebelum tanggal keluar lunas, mengakhiri kontrak, membatalkan tagihan mendatang yang belum memiliki pembayaran/riwayat, dan mengembalikan unit menjadi tersedia.
+- Pemilik dapat memperpanjang kontrak aktif hingga 60 bulan; kontrak dan tagihan prorata tambahan disimpan dalam satu transaksi database.
+- Pemilik dapat menghapus unit hanya jika belum memiliki pengajuan atau riwayat kontrak, agar riwayat lama tidak terhapus.
 
 ### Jadwal tagihan sewa
 
@@ -20,7 +23,7 @@
 
 - Uji perhitungan jadwal memakai tanggal mulai `2026-12-15`, durasi 6 bulan, dan harga unit Rp1.234.567,89; hasilnya 7 periode tagihan, termasuk prorata awal dan akhir.
 - Tagihan prorata awal `2026-12-15`–`2026-12-31` sebesar Rp677.021,10; tagihan Januari–Mei masing-masing Rp1.234.567,89; tagihan prorata akhir `2027-06-01`–`2027-06-14` sebesar Rp576.131,68. Jatuh tempo tanggal 15 setiap bulan; kontrak berakhir `2027-06-15`.
-- Uji perhitungan jadwal dijalankan dengan PHP tanpa mengubah database. Alur persetujuan penuh dan form dashboard belum diuji.
+- Uji perhitungan jadwal dijalankan dengan PHP tanpa mengubah database. Pengguna telah menguji secara manual seluruh alur yang saat ini tersedia melalui dashboard.
 
 ## Pembayaran yang sudah terhubung
 
@@ -36,6 +39,7 @@
 - Saat dashboard memuat daftar tagihan, tagihan berstatus `belum_bayar` yang tanggal jatuh temponya sudah lewat otomatis berubah menjadi `menunggak`. Tagihan yang jatuh tempo hari ini belum dianggap terlambat.
 - Perubahan status hanya dilakukan sekali dan dicatat ke `riwayat_tunggakan` menggunakan kolom yang tersedia. Total tagihan dan jatuh tempo tidak diubah; tidak ada perhitungan atau penambahan denda.
 - Pemeriksaan berjalan ketika dashboard pemilik atau penyewa dibuka; proyek tugas ini tidak memerlukan cron atau Task Scheduler.
+- Riwayat tindakan tunggakan tampil pada bagian Tagihan & pembayaran untuk pemilik dan penyewa yang terkait.
 - Status `menunggak` tetap bisa dibayar melalui alur pembayaran yang sama; tagihan menjadi `lunas` setelah pembayaran tunai dicatat atau pembayaran QRIS diverifikasi.
 
 ## Notifikasi otomatis
@@ -44,14 +48,14 @@
 - Pembuatan notifikasi disimpan dalam transaksi database yang sama dengan perubahan bisnis terkait agar tidak ada perubahan status tanpa notifikasi yang menyertainya.
 - Notifikasi baru disimpan per penerima, memakai status database `belum_dibaca` dan `dibaca`. Pemilik dan penyewa dapat menandai notifikasi miliknya sebagai dibaca; badge menu menampilkan jumlah yang belum dibaca.
 - Data lama yang mengisi dua kolom penerima pada satu baris dipisahkan saat salah satu penerima menandainya dibaca, sehingga status baca kedua akun tidak saling mengubah.
-- Notifikasi pengakhiran sewa belum dibuat otomatis karena alur pengakhiran belum aktif di dashboard.
+- Notifikasi otomatis untuk pengajuan/keputusan pengakhiran sewa belum ditambahkan; notifikasi tersebut tidak termasuk cakupan yang diminta.
 
 ## Belum punya aksi
 
-- Daftar dan status tunggakan tampil di tabel tagihan; halaman khusus untuk membaca riwayat tindakan belum dipasang pada dashboard.
-- Pengakhiran/perpanjangan kontrak belum punya form atau route aktif.
+
+
 - Aksi pembuatan tagihan manual `Tagihancontroller::buat()` belum memiliki form di dashboard; tagihan bulanan tetap dibuat otomatis saat persetujuan pengajuan.
-- Hapus unit belum punya aksi pada halaman pemilik.
+
 - Pengubahan profil hanya mencakup nama, email, dan nomor telepon; ubah password dan hapus akun belum diaktifkan.
 
 Jangan salin modul clone mentah-mentah: sesuaikan skema database dan session aktif sebelum menghubungkannya ke halaman.

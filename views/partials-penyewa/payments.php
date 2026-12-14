@@ -214,7 +214,7 @@ if ($requestedBillId !== false && $requestedBillId !== null) {
         <form
             class="payment-checkout-form"
             method="post"
-            action="?tab=payments"
+            action="pembayaran-action.php"
             enctype="multipart/form-data"
             data-payment-form
         >

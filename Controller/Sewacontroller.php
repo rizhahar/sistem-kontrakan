@@ -63,47 +63,43 @@ class Sewacontroller
         return $this->sewa->getDetailKontrakan($idKontrakSewa);
     }
 
-    // Pemilik dapat memperpanjang hanya kontrak aktif pada unit miliknya.
+    // Pemilik dapat menambah durasi kontrak aktif miliknya, maksimal 60 bulan.
     public function perpanjang(
         int $idKontrakSewa,
-        string $tanggalBerakhirBaru,
-        string $tanggalJatuhTempoBaru
+        int $jumlahBulan,
+        string $tanggalBerakhirSaatIni
     ): array {
         if (!$this->hasRole('pemilik')) {
-            return ['status' => false, 'pesan' => 'Akses ditolak'];
+            return ['status' => false, 'pesan' => 'Akses ditolak.'];
+        }
+
+        if ($jumlahBulan < 1 || $jumlahBulan > 60 || !$this->tanggalValid($tanggalBerakhirSaatIni)) {
+            return ['status' => false, 'pesan' => 'Durasi perpanjangan atau tanggal kontrak tidak valid.'];
         }
 
         $kontrak = $this->sewa->getById($idKontrakSewa);
         if (!$kontrak || !$this->milikPemilikLogin($kontrak)) {
-            return ['status' => false, 'pesan' => 'Kontrak tidak ditemukan'];
+            return ['status' => false, 'pesan' => 'Kontrak tidak ditemukan.'];
         }
 
         if ($kontrak['status_kontrak'] !== 'aktif') {
-            return ['status' => false, 'pesan' => 'Hanya kontrak aktif yang bisa diperpanjang'];
+            return ['status' => false, 'pesan' => 'Hanya kontrak aktif yang bisa diperpanjang.'];
         }
 
-        if (!$this->tanggalValid($tanggalBerakhirBaru) || !$this->tanggalValid($tanggalJatuhTempoBaru)) {
-            return ['status' => false, 'pesan' => 'Format tanggal tidak valid'];
-        }
-
-        if ($tanggalBerakhirBaru <= $kontrak['tanggal_berakhir']) {
-            return ['status' => false, 'pesan' => 'Tanggal berakhir baru harus setelah tanggal berakhir saat ini'];
-        }
-
-        if ($tanggalJatuhTempoBaru < date('Y-m-d')) {
-            return ['status' => false, 'pesan' => 'Tanggal jatuh tempo baru tidak valid'];
+        if ($kontrak['tanggal_berakhir'] !== $tanggalBerakhirSaatIni) {
+            return ['status' => false, 'pesan' => 'Data kontrak berubah. Muat ulang halaman lalu coba lagi.'];
         }
 
         $ok = $this->sewa->perpanjangKontrak(
             $idKontrakSewa,
             $this->currentUserId(),
-            $tanggalBerakhirBaru,
-            $tanggalJatuhTempoBaru
+            $jumlahBulan,
+            $tanggalBerakhirSaatIni
         );
 
         return $ok
-            ? ['status' => true, 'pesan' => 'Kontrak berhasil diperpanjang']
-            : ['status' => false, 'pesan' => 'Gagal memperpanjang kontrak'];
+            ? ['status' => true, 'pesan' => 'Kontrak dan jadwal tagihan berhasil diperpanjang.']
+            : ['status' => false, 'pesan' => 'Perpanjangan gagal. Periksa pengajuan pengakhiran atau tagihan kontrak.'];
     }
 
     private function bolehAkses(array $kontrak): bool

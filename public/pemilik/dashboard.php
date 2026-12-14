@@ -26,16 +26,17 @@ require_once __DIR__ . '/../../Controller/Kontrakancontroller.php';
 require_once __DIR__ . '/../../Controller/Sewacontroller.php';
 require_once __DIR__ . '/../../Controller/Notifikasicontroller.php';
 require_once __DIR__ . '/../../Controller/Usercontroller.php';
-require_once __DIR__ . '/../../Controller/Transaksicontroller.php';
+
 require_once __DIR__ . '/../../Controller/Tagihancontroller.php';
 require_once __DIR__ . '/../../Controller/Riwayattunggakancontroller.php';
+require_once __DIR__ . '/../../Controller/Pengakhiransewacontroller.php';
 $applicationController = new Pengajuansewacontroller($pdo);
 $unitController = new Kontrakancontroller($pdo);
 $leaseController = new Sewacontroller($pdo);
+$terminationController = new Pengakhiransewacontroller($pdo);
 $notificationController = new Notifikasicontroller($pdo);
 $userController = new Usercontroller($pdo);
-// Controller ini memproses keputusan pemilik atas bukti yang dikirim penyewa.
-$transactionController = new Transaksicontroller($pdo);
+
 // Data tagihan dashboard dimuat melalui controller dengan koneksi yang sama.
 $billController = new Tagihancontroller($pdo);
 $overdueController = new Riwayattunggakancontroller($pdo);
@@ -79,87 +80,13 @@ unset($_SESSION['owner_unit_flash'], $_SESSION['owner_unit_flash_type']);
 unset($_SESSION['owner_profile_flash'], $_SESSION['owner_profile_flash_type']);
 unset($_SESSION['owner_notification_flash'], $_SESSION['owner_notification_flash_type']);
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $postedToken = $_POST['csrf_token'] ?? '';
-    if (!is_string($postedToken) || !hash_equals($_SESSION['csrf_token'], $postedToken)) {
-        http_response_code(403);
-        $applicationMessage = 'Permintaan tidak valid. Muat ulang halaman lalu coba lagi.';
-        $applicationMessageType = 'error';
-    } else {
-        $applicationId = (int) ($_POST['id_pengajuan'] ?? 0);
-        $applicationAction = (string) ($_POST['action'] ?? '');
-        try {
-            // Aksi form dashboard: ubah status unit atau putuskan pengajuan sewa.
-            $result = match ($applicationAction) {
-                'update_profile' => $userController->updateProfile($_POST),
-                                'delete_account' => $userController->deleteAccount((string) ($_POST['password'] ?? '')),
-                'unit_status' => $unitController->changeStatus(
-                    (int) ($_POST['unit_id'] ?? 0),
-                    (string) ($_POST['status_unit'] ?? '')
-                )
-                    ? ['status' => true, 'pesan' => 'Status unit berhasil diperbarui.']
-                    : ['status' => false, 'pesan' => 'Status unit tidak dapat diubah. Unit yang sedang disewa dikelola melalui kontrak.'],
-                'approve_application' => $applicationController->setujui($applicationId),
-                'reject_application' => $applicationController->tolak(
-                    $applicationId,
-                    (string) ($_POST['alasan_penolakan'] ?? '')
-                ),
-                // Model akan memastikan transaksi benar-benar milik pemilik yang login.
-                'verify_payment' => $transactionController->verifikasi(
-                    (int) ($_POST['id_transaksi'] ?? 0),
-                    (string) ($_POST['keputusan'] ?? '')
-                ),
-                // Catat tunai hanya lewat aksi pemilik, setelah uang diterima langsung.
-                'record_cash' => $transactionController->catatTunai(
-                    (int) ($_POST['id_tagihan'] ?? 0),
-                    $_POST
-                ),
-                'mark_notification_read' => $notificationController->tandaiDibaca(
-                    (int) ($_POST['id_notifikasi'] ?? 0)
-                ),
 
-                default => ['status' => false, 'pesan' => 'Aksi tidak dikenal.'],
-            };
-        } catch (Throwable $error) {
-            error_log($error->getMessage());
-            $result = ['status' => false, 'pesan' => 'Pengajuan belum berhasil diproses. Silakan coba lagi.'];
-        }
-
-        if ($applicationAction === 'delete_account' && $result['status']) {
-            header('Location: ../index.php?page=login');
-            exit;
-        }
-
-        if ($applicationAction === 'mark_notification_read') {
-            $_SESSION['owner_notification_flash'] = $result['pesan'];
-            $_SESSION['owner_notification_flash_type'] = $result['status'] ? 'success' : 'error';
-            header('Location: dashboard.php?tab=notifications');
-        // Setelah keputusan pembayaran diproses, kembali ke tab keuangan.
-        } elseif (in_array($applicationAction, ['verify_payment', 'record_cash'], true)) {
-            $_SESSION['owner_payment_flash'] = $result['pesan'];
-            $_SESSION['owner_payment_flash_type'] = $result['status'] ? 'success' : 'error';
-            header('Location: dashboard.php?tab=finance');
-        } elseif (in_array($applicationAction, ['update_profile', 'delete_account'], true)) {
-            $_SESSION['owner_profile_flash'] = $result['pesan'];
-            $_SESSION['owner_profile_flash_type'] = $result['status'] ? 'success' : 'error';
-            header('Location: dashboard.php?tab=profile');
-        } elseif (str_starts_with($applicationAction, 'unit_')) {
-            $_SESSION['owner_unit_flash'] = $result['pesan'];
-            $_SESSION['owner_unit_flash_type'] = $result['status'] ? 'success' : 'error';
-            header('Location: dashboard.php?tab=units');
-        } else {
-            $_SESSION['owner_application_flash'] = $result['pesan'];
-            $_SESSION['owner_application_flash_type'] = $result['status'] ? 'success' : 'error';
-            header('Location: dashboard.php?tab=applications');
-        }
-        exit;
-    }
-}
 $dashboardData = [
     'units' => [],
     'applications' => [],
     'tenants' => [],
     'contracts' => [],
+    'termination_requests' => [],
     'bills' => [],
     'overdue_history' => [],
     'transactions' => [],
@@ -232,6 +159,8 @@ try {
     );
     // Kontrak sewa dimuat melalui controller yang membatasi data ke pemilik login.
     $dashboardData['contracts'] = $leaseController->index();
+    // Riwayat pengajuan pengakhiran hanya untuk unit milik pemilik login.
+    $dashboardData['termination_requests'] = $terminationController->index();
     // Controller memfilter tagihan ke unit milik pemilik yang sedang login.
     $dashboardData['bills'] = $billController->index();
     // Riwayat tindakan tunggakan hanya untuk unit milik pemilik yang login.

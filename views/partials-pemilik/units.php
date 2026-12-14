@@ -101,7 +101,7 @@
                                     >
                                         Ubah informasi
                                     </a>
-                                    <form method="post" action="?tab=units" class="unit-status-form">
+                                    <form method="post" action="unit-action.php" class="unit-status-form">
                                         <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
                                         <input type="hidden" name="action" value="unit_status">
                                         <input type="hidden" name="unit_id" value="<?= (int) $unit['id_kontrakan'] ?>">
@@ -116,6 +116,18 @@
                                             <button class="button button-outline button-small" type="submit">Simpan status</button>
                                         <?php endif; ?>
                                     </form>
+                                    <?php if (($unit['status_unit'] ?? '') !== 'disewa'): ?>
+                                        <form
+                                            method="post"
+                                            action="hapus-unit.php"
+                                            onsubmit="return confirm('Hapus unit ini? Unit yang memiliki pengajuan atau riwayat kontrak tidak dapat dihapus.');"
+                                        >
+                                            <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
+                                            <input type="hidden" name="action" value="unit_delete">
+                                            <input type="hidden" name="unit_id" value="<?= (int) $unit['id_kontrakan'] ?>">
+                                            <button class="button button-quiet button-small" type="submit">Hapus unit</button>
+                                        </form>
+                                    <?php endif; ?>
                                 </div>
                             </div>
                         </article>

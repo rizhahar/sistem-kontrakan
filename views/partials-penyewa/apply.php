@@ -23,7 +23,7 @@
                             <p>Pengajuan bisa dibuat ketika pemilik menyediakan unit kontrakan.</p>
                         </div>
                     <?php else: ?>
-                        <form class="application-form" method="post" action="?tab=apply">
+                        <form class="application-form" method="post" action="pengajuan-action.php">
                             <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
                             <input type="hidden" name="action" value="create_application">
                             <input type="hidden" name="jenis_pengajuan" value="sewa baru">

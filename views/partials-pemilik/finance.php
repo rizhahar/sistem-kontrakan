@@ -92,7 +92,7 @@
                                     <?php /* Pemilik mencatat tunai hanya setelah uang diterima langsung. */ ?>
                                     <form
                                         method="post"
-                                        action="?tab=finance"
+                                        action="pembayaran-action.php"
                                         onsubmit="return confirm('Pastikan uang tunai sudah diterima. Catat pembayaran ini?')"
                                     >
                                         <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
@@ -231,7 +231,7 @@
                             <td>
                                 <?php if ($transaction['status_transaksi'] === 'menunggu_verifikasi'): ?>
                                     <?php /* Hanya transaksi pending yang bisa diputuskan pemilik. */ ?>
-                                    <form method="post" action="?tab=finance" class="inline-actions">
+                                    <form method="post" action="pembayaran-action.php" class="inline-actions">
                                         <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
                                         <input type="hidden" name="action" value="verify_payment">
                                         <input

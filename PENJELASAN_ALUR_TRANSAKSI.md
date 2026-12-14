@@ -19,6 +19,7 @@ Alurnya memakai pola: **tampilan → handler dashboard → controller → model/
 - Nominal tagihan dan tanggal jatuh tempo tidak diubah. Tidak ada kolom, perhitungan, atau penambahan denda dalam alur ini.
 - Pemeriksaan berjalan ketika dashboard diakses; proyek tugas ini tidak memerlukan cron atau Task Scheduler. Status bisa diperbarui saat dashboard dibuka setelah tanggal jatuh tempo lewat.
 - Tagihan `menunggak` dapat dibayar lewat alur pembayaran yang sama dan berubah menjadi `lunas` sesudah pembayaran terverifikasi.
+- Bagian **Riwayat tunggakan** pada tab Tagihan & pembayaran menampilkan catatan terkait kepada pemilik dan penyewa yang terhubung dengan tagihan.
 
 ## Notifikasi otomatis
 
@@ -26,7 +27,7 @@ Alurnya memakai pola: **tampilan → handler dashboard → controller → model/
 - Notifikasi dibuat di transaksi database yang sama dengan perubahan pengajuan/pembayaran/tagihan. Jika penyimpanan notifikasi gagal, perubahan tersebut ikut dibatalkan agar pengguna tidak menerima hasil yang setengah tersimpan.
 - Setiap notifikasi baru hanya memiliki satu penerima. Referensi `keterangan` dibuat per kejadian untuk mencegah pengiriman ulang; status menggunakan nilai skema aktif `belum_dibaca` dan `dibaca`.
 - Tab notifikasi pemilik dan penyewa menampilkan jumlah yang belum dibaca dan menyediakan tombol **Tandai sudah dibaca**. Server memeriksa kepemilikan notifikasi. Baris data lama yang berisi dua penerima dipisah saat salah satu akun membacanya.
-- Alur pengakhiran sewa belum aktif di dashboard, jadi belum menghasilkan notifikasi otomatis.
+- Pengakhiran sewa sekarang dapat diajukan penyewa dan diputuskan pemilik. Notifikasi otomatis untuk aksi ini tidak ditambahkan karena berada di luar cakupan yang diminta.
 
 ## Pembuatan tagihan bulanan saat persetujuan sewa
 
@@ -41,7 +42,7 @@ Alurnya memakai pola: **tampilan → handler dashboard → controller → model/
 - Skenario jadwal: tanggal mulai `2026-12-15`, durasi 6 bulan, harga sewa Rp1.234.567,89.
 - Hasil: kontrak berakhir `2027-06-15` dengan 7 periode. Tagihan awal `2026-12-15`–`2026-12-31` sebesar Rp677.021,10; Januari–Mei masing-masing sebesar Rp1.234.567,89; tagihan akhir `2027-06-01`–`2027-06-14` sebesar Rp576.131,68.
 - Jatuh tempo: tanggal 15 setiap bulan, dari `2026-12-15` sampai `2027-06-15`.
-- Pengujian PHP memanggil perhitungan jadwal yang dipakai model; tidak ada perubahan database. Proses persetujuan penuh, transaksi database, dan submit form dashboard belum diuji.
+- Pengujian PHP memanggil perhitungan jadwal yang dipakai model tanpa mengubah database. Pengguna telah menguji secara manual alur aplikasi yang tersedia melalui dashboard.
 
 ## Fungsi file dan bagian kode
 

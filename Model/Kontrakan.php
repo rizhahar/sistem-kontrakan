@@ -112,8 +112,59 @@ class Kontrakan extends Base_model
         return $query->fetchColumn() !== false;
     }
 
-    public function deleteKontrakan(int $id): bool
+    // Hapus hanya unit kosong yang benar-benar dimiliki pemilik yang login.
+    // Riwayat kontrak dan pengajuan dipertahankan dengan menolak penghapusan unit berelasi.
+    public function deleteKontrakan(int $id, int $idPemilik): bool
     {
-        return $this->delete($id);
+        if ($id < 1 || $idPemilik < 1) {
+            return false;
+        }
+
+        try {
+            $this->db->beginTransaction();
+            $unitQuery = $this->db->prepare(
+                'SELECT status_unit
+                 FROM kontrakan
+                 WHERE id_kontrakan = :unit_id
+                   AND id_user_pemilik = :owner_id
+                 FOR UPDATE'
+            );
+            $unitQuery->execute(['unit_id' => $id, 'owner_id' => $idPemilik]);
+            $unit = $unitQuery->fetch(PDO::FETCH_ASSOC);
+            if (!$unit || $unit['status_unit'] === 'disewa') {
+                $this->db->rollBack();
+                return false;
+            }
+
+            foreach (['sewa', 'pengajuan_sewa'] as $table) {
+                $relationQuery = $this->db->prepare(
+                    "SELECT EXISTS (SELECT 1 FROM {$table} WHERE id_kontrakan = :unit_id)"
+                );
+                $relationQuery->execute(['unit_id' => $id]);
+                if ((bool) $relationQuery->fetchColumn()) {
+                    $this->db->rollBack();
+                    return false;
+                }
+            }
+
+            $delete = $this->db->prepare(
+                'DELETE FROM kontrakan
+                 WHERE id_kontrakan = :unit_id AND id_user_pemilik = :owner_id'
+            );
+            $delete->execute(['unit_id' => $id, 'owner_id' => $idPemilik]);
+            if ($delete->rowCount() !== 1) {
+                $this->db->rollBack();
+                return false;
+            }
+
+            $this->db->commit();
+            return true;
+        } catch (Throwable $error) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+            error_log($error->getMessage());
+            return false;
+        }
     }
 }

@@ -47,7 +47,7 @@
                         <p><?= $e($notification['pesan']) ?></p>
                         <small><?= $date($notification['tanggal_dibuat']) ?></small>
                         <?php if ($notification['status_baca'] === 'belum_dibaca'): ?>
-                            <form method="post" action="?tab=notifications">
+                            <form method="post" action="notifikasi-action.php">
                                 <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
                                 <input type="hidden" name="action" value="mark_notification_read">
                                 <input type="hidden" name="id_notifikasi" value="<?= (int) $notification['id_notifikasi'] ?>">

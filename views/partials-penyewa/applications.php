@@ -67,7 +67,7 @@
                                 <?php if (($application['status_pengajuan'] ?? '') === 'pending'): ?>
                                     <form
                                         method="post"
-                                        action="?tab=applications"
+                                        action="pengajuan-action.php"
                                         onsubmit="return confirm('Batalkan pengajuan ini?')"
                                     >
                                         <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">

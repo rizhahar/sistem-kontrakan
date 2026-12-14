@@ -11,11 +11,16 @@ Struktur proyek dibuat sederhana tanpa folder induk frontend/backend:
 ## Alur utama
 
 - Login/registrasi: `public/index.php` → `Controller/AuthPageController.php` → `Controller/Authcontroller.php` → `Model/User.php`.
-- Ajukan sewa: `public/penyewa/dashboard.php` → `Controller/Pengajuansewacontroller.php` → model pengajuan dan kontrakan.
-- Persetujuan pemilik: `public/pemilik/dashboard.php` → controller/model pengajuan; kontrak dan tagihan bulanan dibuat dalam satu transaksi database, dengan prorata untuk periode awal atau akhir yang tidak penuh.
-- Tunggakan: saat dashboard memuat tagihan, status yang sudah melewati jatuh tempo menjadi `menunggak` dan dicatat ke riwayat; nominal tidak berubah dan tidak ada denda.
-- Notifikasi: `Model/Notifikasi.php` mencatat pengajuan sewa, keputusan pemilik, pembayaran, dan tunggakan; tiap penerima dapat menandai notifikasi sebagai dibaca.
-- Ubah profil: dashboard pemilik/penyewa → `Controller/Usercontroller.php` → `Model/User.php`.
+- Ajukan/batalkan sewa: form penyewa → `public/penyewa/pengajuan-action.php` → `Controller/Pengajuansewacontroller.php` → model pengajuan dan kontrakan.
+- Persetujuan/penolakan sewa: form pemilik → `public/pemilik/pengajuan-action.php` → controller/model pengajuan; persetujuan membuat kontrak dan tagihan bulanan dalam satu transaksi database, dengan prorata untuk periode awal atau akhir yang tidak penuh.
+- Pembayaran: form penyewa dan pemilik → handler `pembayaran-action.php` sesuai role → `Controller/Transaksicontroller.php` → model transaksi/tagihan.
+- Tunggakan: saat dashboard memuat daftar tagihan, status yang sudah melewati jatuh tempo menjadi `menunggak` dan dicatat ke riwayat; catatan tampil di bagian Tagihan & pembayaran pemilik dan penyewa. Nominal tidak berubah dan tidak ada denda.
+- Pengakhiran sewa: form penyewa dikirim ke `public/penyewa/pengakhiran-action.php`, lalu controller memproses pengajuan; keputusan pemilik dikirim ke `public/pemilik/kontrak-action.php`. Persetujuan mensyaratkan tagihan sampai tanggal keluar lunas dan melepas unit setelah kontrak selesai.
+- Perpanjangan kontrak: pemilik mengirim form ke `public/pemilik/kontrak-action.php`; kontrak aktif dapat ditambah 1–60 bulan dan jadwal tagihan tambahan dibuat otomatis, termasuk prorata.
+- Hapus unit: form pemilik dikirim ke `public/pemilik/hapus-unit.php`; unit yang memiliki pengajuan atau riwayat kontrak tidak dapat dihapus.
+- Notifikasi: `Model/Notifikasi.php` mencatat pengajuan sewa, keputusan pemilik, pembayaran, dan tunggakan; form tandai dibaca dikirim ke `notifikasi-action.php` sesuai role.
+- Ubah/hapus profil: form pemilik/penyewa dikirim ke `profil-action.php` sesuai role → `Controller/Usercontroller.php` → `Model/User.php`.
+- Ubah status unit: form pemilik dikirim ke `public/pemilik/unit-action.php`; status unit yang sedang disewa tetap mengikuti kontrak.
 
 Controller memakai `Model/AuthTrait.php` untuk session dan pemeriksaan role. Session user memakai key `id_user`, `nama`, `email`, `no_hp`, dan `role`.
 
@@ -58,9 +63,21 @@ Controller memakai `Model/AuthTrait.php` untuk session dan pemeriksaan role. Ses
 │   │   ├── img/                    # Gambar unit dan QRIS
 │   │   └── js/                     # JavaScript halaman dan dashboard
 │   ├── pemilik/
+│   │   ├── kontrak-action.php            # Aksi perpanjangan/pengakhiran kontrak
+│   │   ├── hapus-unit.php                # Aksi hapus unit
+│   │   ├── pembayaran-action.php         # Verifikasi/catat pembayaran
+│   │   ├── pengajuan-action.php           # Keputusan pengajuan sewa
+│   │   ├── notifikasi-action.php          # Tandai notifikasi dibaca
+│   │   ├── profil-action.php              # Ubah/hapus akun pemilik
+│   │   ├── unit-action.php                # Ubah status unit
 │   │   ├── dashboard.php
 │   │   └── unit-form.php
 │   ├── penyewa/
+│   │   ├── pembayaran-action.php         # Pengajuan pembayaran
+│   │   ├── pengakhiran-action.php        # Pengajuan pengakhiran sewa
+│   │   ├── pengajuan-action.php           # Ajukan/batalkan sewa
+│   │   ├── notifikasi-action.php          # Tandai notifikasi dibaca
+│   │   ├── profil-action.php              # Ubah/hapus akun penyewa
 │   │   └── dashboard.php
 │   ├── bukti-pembayaran.php
 │   ├── index.php

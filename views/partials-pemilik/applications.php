@@ -63,7 +63,7 @@
                             <td>
                                 <div class="action-row review-actions">
                                     <?php if ($canReview): ?>
-                                        <form method="post" action="?tab=applications">
+                                        <form method="post" action="pengajuan-action.php">
                                             <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
                                             <input type="hidden" name="action" value="approve_application">
                                             <input
@@ -82,7 +82,7 @@
 
                                         <details class="reject-application">
                                             <summary class="button button-quiet button-small">Tolak</summary>
-                                            <form method="post" action="?tab=applications">
+                                            <form method="post" action="pengajuan-action.php">
                                                 <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
                                                 <input type="hidden" name="action" value="reject_application">
                                                 <input

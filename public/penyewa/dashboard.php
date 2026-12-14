@@ -25,15 +25,16 @@ require_once __DIR__ . '/../../Controller/Pengajuansewacontroller.php';
 require_once __DIR__ . '/../../Controller/Sewacontroller.php';
 require_once __DIR__ . '/../../Controller/Notifikasicontroller.php';
 require_once __DIR__ . '/../../Controller/Usercontroller.php';
-require_once __DIR__ . '/../../Controller/Transaksicontroller.php';
+
 require_once __DIR__ . '/../../Controller/Tagihancontroller.php';
 require_once __DIR__ . '/../../Controller/Riwayattunggakancontroller.php';
+require_once __DIR__ . '/../../Controller/Pengakhiransewacontroller.php';
 $applicationController = new Pengajuansewacontroller($pdo);
 $leaseController = new Sewacontroller($pdo);
+$terminationController = new Pengakhiransewacontroller($pdo);
 $notificationController = new Notifikasicontroller($pdo);
 $userController = new Usercontroller($pdo);
-// Controller pembayaran menerima koneksi yang sama dengan halaman dashboard.
-$transactionController = new Transaksicontroller($pdo);
+
 // Data tagihan dashboard dimuat melalui controller dengan koneksi yang sama.
 $billController = new Tagihancontroller($pdo);
 $overdueController = new Riwayattunggakancontroller($pdo);
@@ -66,6 +67,7 @@ $tenantData = [
     'available_units' => [],
     'applications' => [],
     'contracts' => [],
+    'termination_requests' => [],
     'bills' => [],
     'overdue_history' => [],
     'transactions' => [],
@@ -74,10 +76,12 @@ $tenantData = [
 ];
 $loadError = false;
 $hasActiveContract = false;
+$savedApplicationFormValues = $_SESSION['application_form_values'] ?? [];
+unset($_SESSION['application_form_values']);
 $formValues = [
-    'unit_id' => (string) ($_GET['unit_id'] ?? ''),
-    'start_date' => date('Y-m-d'),
-    'duration' => '6',
+    'unit_id' => (string) ($_GET['unit_id'] ?? $savedApplicationFormValues['unit_id'] ?? ''),
+    'start_date' => (string) ($savedApplicationFormValues['start_date'] ?? date('Y-m-d')),
+    'duration' => (string) ($savedApplicationFormValues['duration'] ?? '6'),
 ];
 $applicationMessage = (string) ($_SESSION['application_flash'] ?? '');
 $applicationMessageType = (string) ($_SESSION['application_flash_type'] ?? 'success');
@@ -92,78 +96,7 @@ unset($_SESSION['profile_flash'], $_SESSION['profile_flash_type']);
 unset($_SESSION['payment_flash'], $_SESSION['payment_flash_type']);
 unset($_SESSION['notification_flash'], $_SESSION['notification_flash_type']);
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $postedToken = $_POST['csrf_token'] ?? '';
-    if (!is_string($postedToken) || !hash_equals($_SESSION['csrf_token'], $postedToken)) {
-        http_response_code(403);
-        $applicationMessage = 'Permintaan tidak valid. Muat ulang halaman lalu coba lagi.';
-        $applicationMessageType = 'error';
-    } else {
-        try {
-            $action = (string) ($_POST['action'] ?? '');
-            $result = match ($action) {
-                'create_application' => $applicationController->bPengajuan($_POST),
-                'cancel_application' => $applicationController->batalkan((int) ($_POST['id_pengajuan'] ?? 0)),
-                'update_profile' => $userController->updateProfile($_POST),
-                                'delete_account' => $userController->deleteAccount((string) ($_POST['password'] ?? '')),
-                // Kirim ID tagihan, data form, dan file bukti ke controller pembayaran.
-                'pay_bill' => $transactionController->bayar(
-                    (int) ($_POST['id_tagihan'] ?? 0),
-                    $_POST,
-                    $_FILES['bukti'] ?? null
-                ),
-                'mark_notification_read' => $notificationController->tandaiDibaca(
-                    (int) ($_POST['id_notifikasi'] ?? 0)
-                ),
-                default => ['status' => false, 'pesan' => 'Aksi tidak dikenal.'],
-            };
-            $applicationMessage = $result['pesan'];
-            $applicationMessageType = $result['status'] ? 'success' : 'error';
 
-            if ($action === 'mark_notification_read') {
-                $_SESSION['notification_flash'] = $applicationMessage;
-                $_SESSION['notification_flash_type'] = $applicationMessageType;
-                header('Location: dashboard.php?tab=notifications');
-                exit;
-            }
-
-            if ($action === 'delete_account' && $result['status']) {
-                header('Location: ../index.php?page=login');
-                exit;
-            }
-
-            if (in_array($action, ['update_profile', 'delete_account'], true)) {
-                $_SESSION['profile_flash'] = $applicationMessage;
-                $_SESSION['profile_flash_type'] = $applicationMessageType;
-                header('Location: dashboard.php?tab=profile');
-                exit;
-            }
-
-            // Simpan pesan sementara lalu redirect agar refresh tidak mengirim ulang form.
-            if ($action === 'pay_bill') {
-                $_SESSION['payment_flash'] = $applicationMessage;
-                $_SESSION['payment_flash_type'] = $applicationMessageType;
-                header('Location: dashboard.php?tab=payments');
-                exit;
-            }
-
-            if ($result['status']) {
-                $_SESSION['application_flash'] = $applicationMessage;
-                $_SESSION['application_flash_type'] = $applicationMessageType;
-                header('Location: dashboard.php?tab=applications');
-                exit;
-            }
-
-            $formValues['unit_id'] = trim((string) ($_POST['id_kontrakan'] ?? ''));
-            $formValues['start_date'] = trim((string) ($_POST['tanggal_mulai'] ?? $formValues['start_date']));
-            $formValues['duration'] = trim((string) ($_POST['durasi'] ?? $formValues['duration']));
-        } catch (Throwable $error) {
-            error_log($error->getMessage());
-            $applicationMessage = 'Pengajuan belum berhasil diproses. Silakan coba lagi.';
-            $applicationMessageType = 'error';
-        }
-    }
-}
 
 try {
     // Helper untuk menjalankan query dan mengambil semua baris hasilnya.
@@ -193,6 +126,8 @@ try {
     $tenantData['applications'] = $applicationController->indexPenyewa();
     // Riwayat kontrak dimuat melalui controller untuk penyewa yang login.
     $tenantData['contracts'] = $leaseController->riwayat();
+    // Pengajuan pengakhiran dibatasi ke kontrak penyewa yang sedang login.
+    $tenantData['termination_requests'] = $terminationController->riwayat();
     // Controller memfilter tagihan dan menghitung pembayaran terverifikasi untuk penyewa login.
     $tenantData['bills'] = $billController->milikSaya();
     // Riwayat tunggakan hanya untuk tagihan milik penyewa yang login.

@@ -1,9 +1,10 @@
 <?php
-/** @var array<string, mixed> $tenantData Data kontrak penyewa dari controller. */
+/** @var array<string, mixed> $tenantData Data kontrak dan pengakhiran penyewa. */
 /** @var callable $statusClass Formatter status dari template induk. */
 /** @var callable $e Fungsi escape dari template induk. */
 /** @var callable $money Formatter nominal dari template induk. */
 /** @var callable $date Formatter tanggal dari template induk. */
+/** @var string $csrfToken Token keamanan formulir. */
 ?>
 
 <?php if (!$tenantData['contracts']): ?>
@@ -15,6 +16,29 @@
 <?php else: ?>
     <div class="contract-grid">
         <?php foreach ($tenantData['contracts'] as $contract): ?>
+            <?php
+            $latestTermination = null;
+            foreach ($tenantData['termination_requests'] as $terminationRequest) {
+                if ((int) $terminationRequest['id_kontrak_sewa'] === (int) $contract['id_kontrak_sewa']) {
+                    $latestTermination = $terminationRequest;
+                    break;
+                }
+            }
+
+            $exitDates = [];
+            foreach ($tenantData['bills'] as $bill) {
+                if ((int) $bill['id_kontrak_sewa'] === (int) $contract['id_kontrak_sewa']
+                    && $bill['periode_mulai'] >= date('Y-m-d')
+                    && $bill['periode_mulai'] < $contract['tanggal_berakhir']
+                ) {
+                    $exitDates[$bill['periode_mulai']] = $bill['periode_mulai'];
+                }
+            }
+            if ($contract['tanggal_berakhir'] >= date('Y-m-d')) {
+                $exitDates[$contract['tanggal_berakhir']] = $contract['tanggal_berakhir'];
+            }
+            sort($exitDates);
+            ?>
             <article class="panel contract-card">
                 <div class="contract-card-head">
                     <span class="unit-thumb">⌂</span>
@@ -51,6 +75,49 @@
                     <span>Tagihan <?= $e($contract['jadwal_tagihan'] ?: '—') ?></span>
                     <span>Jatuh tempo <?= $date($contract['tanggal_jatuh_tempo']) ?></span>
                 </div>
+
+                <?php if ($latestTermination !== null): ?>
+                    <div class="alert alert-<?= $latestTermination['status_pengakhiran'] === 'ditolak' ? 'error' : 'success' ?>" role="status">
+                        Pengajuan pengakhiran tanggal <?= $date($latestTermination['tanggal_rencana_keluar']) ?>:
+                        <?= $e(str_replace('_', ' ', $latestTermination['status_pengakhiran'])) ?>.
+                        <?php if (!empty($latestTermination['catatan_pemilik'])): ?>
+                            <span><?= $e($latestTermination['catatan_pemilik']) ?></span>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
+
+                <?php if ($contract['status_kontrak'] === 'aktif'
+                    && ($latestTermination['status_pengakhiran'] ?? '') !== 'pending'
+                ): ?>
+                    <form method="post" action="pengakhiran-action.php" class="termination-request-form">
+                        <h3>Ajukan pengakhiran sewa</h3>
+                        <?php if ($exitDates): ?>
+                            <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
+                            <input type="hidden" name="action" value="request_termination">
+                            <input type="hidden" name="id_kontrak_sewa" value="<?= (int) $contract['id_kontrak_sewa'] ?>">
+                            <label>
+                                Tanggal keluar
+                                <select name="tanggal_rencana_keluar" required>
+                                    <option value="">Pilih tanggal</option>
+                                    <?php foreach ($exitDates as $exitDate): ?>
+                                        <option value="<?= $e($exitDate) ?>">
+                                            <?= $date($exitDate) ?>
+                                            <?= $exitDate === $contract['tanggal_berakhir'] ? '(akhir kontrak)' : '(awal periode tagihan)' ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </label>
+                            <label>
+                                Alasan
+                                <textarea name="alasan" rows="3" maxlength="5000" required></textarea>
+                            </label>
+                            <p class="form-help">Tanggal keluar mengikuti awal periode tagihan atau akhir kontrak. Tagihan sampai tanggal keluar harus lunas sebelum pemilik menyetujui.</p>
+                            <button class="button button-outline" type="submit">Kirim pengajuan</button>
+                        <?php else: ?>
+                            <p class="form-help">Belum ada tanggal pengakhiran yang tersedia untuk kontrak ini.</p>
+                        <?php endif; ?>
+                    </form>
+                <?php endif; ?>
             </article>
         <?php endforeach; ?>
     </div>
