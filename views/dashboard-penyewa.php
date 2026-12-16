@@ -81,6 +81,7 @@ $unreadNotificationCount = count(array_filter(
     <meta name="description" content="Dashboard penyewa KontrakanKu.">
     <title><?= $e($pageTitle) ?> - KontrakanKu</title>
     <link rel="stylesheet" href="../assets/css/dashboard.css">
+    <link rel="stylesheet" href="../assets/css/theme.css">
 </head>
 <body>
 <div class="dashboard-shell">

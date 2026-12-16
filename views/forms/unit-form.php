@@ -15,6 +15,7 @@ $isEdit = $mode === 'edit';
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= $isEdit ? 'Ubah unit' : 'Tambah unit' ?> - KontrakanKu</title>
     <link rel="stylesheet" href="../assets/css/dashboard.css">
+    <link rel="stylesheet" href="../assets/css/theme.css">
 </head>
 <body>
     <!-- Link kembali menjaga alur navigasi tetap jelas dari daftar unit. -->

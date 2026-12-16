@@ -10,6 +10,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Registrasi - KontrakanKu</title>
     <link rel="stylesheet" href="assets/css/auth.css">
+    <link rel="stylesheet" href="assets/css/theme.css">
     <script src="assets/js/auth.js" defer></script>
 </head>
 <body>

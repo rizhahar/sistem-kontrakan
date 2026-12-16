@@ -109,8 +109,7 @@ abstract class Base_model
     {
         return $this->db->lastInsertId();
     }
-
-    //
+    
     public function beginTransaction(): bool
     {
         return $this->db->beginTransaction();

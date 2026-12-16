@@ -1,0 +1,410 @@
+/* Shared earthy theme for the public portal and account pages. */
+:root {
+    color-scheme: light;
+    --theme-ink: #29382f;
+    --theme-muted: #70786f;
+    --theme-forest: #426c58;
+    --theme-forest-dark: #244b3b;
+    --theme-forest-soft: #e9efe6;
+    --theme-cream: #f5f3ea;
+    --theme-paper: #fffefb;
+    --theme-border: #e6e2d7;
+    --theme-brown: #82623c;
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    color: var(--theme-ink);
+    background: var(--theme-cream);
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+}
+
+body {
+    color: var(--theme-ink);
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    background: var(--theme-cream);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: 3px solid #75906a;
+    outline-offset: 3px;
+}
+
+/* Shared brand and navigation accents. */
+.brand,
+.mobile-brand {
+    color: var(--theme-ink);
+}
+
+.brand-mark {
+    background: linear-gradient(145deg, #426c58, #244b3b);
+    box-shadow: 0 6px 14px #244b3b2b;
+}
+
+.brand-accent,
+.text-link,
+.form-footer a {
+    color: var(--theme-forest);
+}
+
+/* Public landing page: keep the photo-led layout, warm up its surfaces. */
+.portal-header {
+    background: #fbfaf7ed;
+    border-color: var(--theme-border);
+}
+
+.portal-links a:hover,
+.login-link:hover {
+    color: var(--theme-forest);
+}
+
+.button-primary {
+    color: #fff;
+    background: linear-gradient(135deg, #416b53, #244b3b);
+    box-shadow: 0 8px 18px #244b3b2b;
+}
+
+.button-outline {
+    color: #315742;
+    background: var(--theme-paper);
+    border-color: #d5dfd4;
+}
+
+.rental-guide-section,
+.rental-info-section {
+    background: var(--theme-cream);
+}
+
+.section-heading h2,
+.feature-card h3,
+.location-copy h3,
+.public-unit-content h3 {
+    color: var(--theme-ink);
+}
+
+.public-unit-card,
+.feature-card,
+.rental-location-card {
+    border-color: var(--theme-border);
+    box-shadow: 0 8px 24px #273d2b0b;
+}
+
+.public-unit-cover {
+    background: linear-gradient(130deg, #e9efe6 0%, #f5f3ea 58%, #f7efe4 100%);
+}
+
+.public-unit-price {
+    color: var(--theme-forest);
+}
+
+.public-unit-facilities {
+    background: #f5f3ea;
+}
+
+/* Dashboard and unit form. */
+body:has(.dashboard-shell),
+body:has(.unit-form-page) {
+    background: var(--theme-cream);
+}
+
+.sidebar,
+.topbar,
+.panel,
+.stat-card,
+.prototype-label,
+.unit-form-panel {
+    background-color: var(--theme-paper);
+    border-color: var(--theme-border);
+}
+
+.sidebar {
+    border-right-color: var(--theme-border);
+}
+
+.side-link:hover,
+.side-link.is-active {
+    color: var(--theme-forest-dark);
+    background: var(--theme-forest-soft);
+}
+
+.side-link.is-active .nav-icon,
+.side-link:hover .nav-icon,
+.sidebar-help a {
+    color: var(--theme-forest);
+}
+
+.sidebar-help {
+    color: var(--theme-muted);
+    background: linear-gradient(140deg, #f3f4eb, #fbfaf6);
+    border-color: var(--theme-border);
+}
+
+.sidebar-help strong,
+.page-heading h1,
+.panel-heading h2,
+.section-toolbar h2,
+.browse-toolbar h2,
+.unit-form-heading h1 {
+    color: var(--theme-ink);
+}
+
+.eyebrow,
+.welcome-kicker,
+.unit-form-heading .eyebrow {
+    color: var(--theme-brown);
+}
+
+.page-heading p,
+.section-toolbar p,
+.browse-toolbar p,
+.topbar-note,
+.user-chip-copy small,
+.form-help,
+.dashboard-footer {
+    color: var(--theme-muted);
+}
+
+.prototype-note,
+.alert-info {
+    color: #52684f;
+    background: #eef1e8;
+    border-color: #dce4d5;
+}
+
+.sidebar-toggle:hover {
+    background: #f2f3eb;
+    border-color: #d5dfd4;
+}
+
+.sidebar-toggle:focus-visible,
+.sidebar-backdrop:focus-visible {
+    outline-color: #75906a;
+}
+
+.avatar,
+.profile-avatar {
+    color: var(--theme-forest-dark);
+    background: linear-gradient(145deg, #e7eee3, #d8e4d5);
+}
+
+.panel,
+.stat-card {
+    box-shadow: 0 5px 16px #273d2b0a;
+}
+
+.table-count,
+th {
+    background: #f5f3ea;
+}
+
+th,
+td {
+    border-color: var(--theme-border);
+}
+
+tbody tr:hover {
+    background: #fbfaf6;
+}
+
+.form-field input,
+.form-field select,
+.form-field textarea,
+.form-group input {
+    color: var(--theme-ink);
+    background-color: #fffefb;
+    border-color: #dcd9ce;
+}
+
+.form-field input:focus,
+.form-field select:focus,
+.form-field textarea:focus,
+.form-group input:focus {
+    border-color: #75906a;
+    box-shadow: 0 0 0 3px #75906a26;
+}
+
+.form-field input::placeholder,
+.form-field textarea::placeholder,
+.form-group input::placeholder {
+    color: #9a9c91;
+}
+
+.button-primary {
+    color: #fff;
+    background: linear-gradient(135deg, #416b53, #244b3b);
+    box-shadow: 0 7px 16px #244b3b26;
+}
+
+.button-primary:hover:not(:disabled) {
+    background: linear-gradient(135deg, #365d48, #1d4032);
+}
+
+.button-outline {
+    color: #315742;
+    background: var(--theme-paper);
+    border-color: #d5dfd4;
+}
+
+.button-quiet {
+    color: #626e61;
+    background: #f3f2eb;
+    border-color: var(--theme-border);
+}
+
+/* Authentication pages. */
+body:has(.auth-card) {
+    background:
+        radial-gradient(circle at 12% 15%, #e7eadc 0, transparent 28%),
+        radial-gradient(circle at 90% 85%, #eee5d7 0, transparent 30%),
+        var(--theme-cream);
+}
+
+.auth-card {
+    background: var(--theme-paper);
+    border-color: var(--theme-border);
+    box-shadow: 0 24px 70px #273d2b1a;
+}
+
+.brand-panel {
+    background: linear-gradient(145deg, #426c58, #244b3b);
+}
+
+.brand-panel .eyebrow {
+    color: #e4eadc;
+}
+
+.form-panel,
+.form-heading h2,
+.form-group label {
+    color: var(--theme-ink);
+}
+
+.form-heading p,
+.form-footer {
+    color: var(--theme-muted);
+}
+
+.password-toggle:hover {
+    color: var(--theme-forest-dark);
+    background: var(--theme-forest-soft);
+}
+
+.submit-button {
+    background: linear-gradient(135deg, #416b53, #244b3b);
+}
+
+.submit-button:hover {
+    background: linear-gradient(135deg, #365d48, #1d4032);
+}
+
+.form-footer a:hover {
+    color: var(--theme-forest-dark);
+}
+
+/* Replace remaining legacy blue accents in landing and dashboard components. */
+.icon-blue {
+    color: #426c58;
+    background: #e9efe6;
+}
+
+.location-kicker {
+    color: #6f583a;
+    background: #f1eadc;
+}
+
+.rental-location-card {
+    background: linear-gradient(115deg, #e9efe6 0%, #fbfaf6 72%);
+    border-color: #dfe5d8;
+}
+
+.feature-number {
+    color: #d7dfd1;
+}
+
+.photo-zoom-hint {
+    color: var(--theme-ink);
+}
+
+.photo-lightbox-close:hover {
+    background: var(--theme-forest-soft);
+}
+
+.welcome-card,
+.tenant-welcome {
+    background: linear-gradient(112deg, #244b3b 0%, #426c58 62%, #6f8462 100%);
+    box-shadow: 0 12px 28px #244b3b26;
+}
+
+.welcome-card .welcome-kicker {
+    color: #e4eadc;
+}
+
+.welcome-card .welcome-copy p {
+    color: #f0f1e9;
+}
+
+.welcome-art .house {
+    text-shadow: 0 7px 14px #17382b70;
+}
+
+.payment-checkout-summary,
+.payment-amount-panel,
+.qris-payment-panel {
+    background: #f5f4ed;
+    border-color: #e3e1d6;
+}
+
+.payment-checkout-summary strong,
+.payment-amount-panel h3 {
+    color: var(--theme-ink);
+}
+
+.payment-amount-field {
+    border-color: #dcd9ce;
+}
+
+.payment-amount-field > span {
+    color: #52684f;
+    background: #eef1e8;
+    border-right-color: #dcd9ce;
+}
+
+.bill-proration-label,
+.unit-details summary,
+.button-light {
+    color: var(--theme-forest);
+}
+
+.bill-proration-label {
+    background: var(--theme-forest-soft);
+}
+
+.unit-thumb {
+    color: var(--theme-forest);
+    background: var(--theme-forest-soft);
+}
+
+.unit-card:nth-child(n) .unit-cover {
+    color: var(--theme-forest-dark);
+    background:
+        radial-gradient(circle at 78% 20%, #fff7d5 0 8%, transparent 8.5%),
+        linear-gradient(145deg, #e3eadc, #f5f3ea 52%, #e5ebdf);
+}
+
+.cover-house {
+    color: #56734f;
+    text-shadow: 0 7px 12px #426c5821;
+}
+
+.unit-price,
+.contract-price {
+    color: var(--theme-forest);
+}
+
+.notification-icon,
+.empty-state > span {
+    color: var(--theme-forest);
+    background: var(--theme-forest-soft);
+}

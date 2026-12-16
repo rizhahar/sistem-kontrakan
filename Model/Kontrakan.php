@@ -59,6 +59,7 @@ class Kontrakan extends Base_model
         return $query->fetchAll(PDO::FETCH_ASSOC);
     }
 
+
     public function searchByName(string $name): array
     {
         $query = $this->db->prepare(
