@@ -1,4 +1,5 @@
 <?php
+// [PEMWEB] Daftar notifikasi penyewa menampilkan pesan, tanggal, dan status baca.
 /** @var array<string, mixed> $tenantData Data notifikasi penyewa dari controller. */
 /** @var callable $e Fungsi escape dari template induk. */
 /** @var callable $statusClass Formatter status dari template induk. */

@@ -1,4 +1,5 @@
 <?php
+// [PEMWEB] Daftar aktivitas menampilkan status baca dan aksi untuk menandai notifikasi.
 /** @var array<string, mixed> $dashboardData Data notifikasi pemilik dari controller. */
 /** @var callable $e Fungsi escape dari template induk. */
 /** @var callable $statusClass Formatter status dari template induk. */

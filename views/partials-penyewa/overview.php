@@ -1,4 +1,5 @@
 <?php
+// [PEMWEB] Ringkasan penyewa menyatukan statistik akun, kontrak, tagihan, dan pengajuan terbaru.
 /** @var callable $e Fungsi escape dari template induk. */
 /** @var array<string, mixed> $tenantData Data dashboard penyewa dari controller. */
 /** @var callable $money Formatter nominal dari template induk. */

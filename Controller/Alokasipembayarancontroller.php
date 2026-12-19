@@ -5,6 +5,7 @@ require_once __DIR__ . '/../Model/Tagihan.php';
 require_once __DIR__ . '/../Model/Transaksi.php';
 require_once __DIR__ . '/../Trait/AuthTrait.php';
 
+/** [PEMWEB] Mengatur riwayat alokasi pembayaran serta pemeriksaan akses tagihan/transaksi. */
 class Alokasipembayarancontroller
 {
     use AuthTrait;
@@ -22,6 +23,7 @@ class Alokasipembayarancontroller
     }
 
     // riwayat pembayaran 1 tagihan (pemilik, atau penyewa yang memiliki tagihan itu)
+    // [PEMWEB] Batasi riwayat dan total pembayaran pada tagihan yang boleh dilihat akun.
     public function riwayatTagihan(int $idTagihan): array
     {
         if (!$this->isLogin()) {
@@ -52,6 +54,7 @@ class Alokasipembayarancontroller
     }
 
     // tagihan apa saja yang dibayar oleh 1 transaksi
+    // [PEMWEB] Tampilkan alokasi transaksi hanya kepada penyewa atau pemilik terkait.
     public function detailTransaksi(int $idTransaksi): array
     {
         if (!$this->isLogin()) {

@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../Model/User.php';
 require_once __DIR__ . '/../Model/AuthTrait.php';
 
+/** [PEMWEB] Menangani baca/perubahan profil dan penghapusan akun milik pengguna aktif. */
 class Usercontroller
 {
     use AuthTrait;
@@ -57,6 +58,7 @@ class Usercontroller
     }
 
     // Hapus akun sendiri setelah password dan kewajiban sewa diverifikasi.
+    // [PEMWEB] Konfirmasi password dan kewajiban sewa dilakukan sebelum penghapusan akun sendiri.
     public function deleteAccount(string $password): array
     {
         if (!$this->isLogin()) {

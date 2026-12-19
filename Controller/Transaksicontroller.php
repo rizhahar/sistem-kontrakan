@@ -5,6 +5,7 @@ require_once __DIR__ . '/../Model/Tagihan.php';
 require_once __DIR__ . '/../Model/Alokasi_pembayaran.php';
 require_once __DIR__ . '/../Model/AuthTrait.php';
 
+/** [PBO][PEMWEB] Mengorkestrasi pembayaran, bukti unggah, dan verifikasi dengan model terkait. */
 class Transaksicontroller
 {
     use AuthTrait;
@@ -175,6 +176,7 @@ class Transaksicontroller
     }
 
     /** Validasi pemilik dan keputusan sebelum model mengubah status transaksi. */
+    // [PEMWEB] Hanya pemilik transaksi pending yang dapat memberikan keputusan terima/tolak.
     public function verifikasi(int $idTransaksi, string $keputusan): array
     {
         if (!$this->isLogin() || !$this->hasRole('pemilik')) {

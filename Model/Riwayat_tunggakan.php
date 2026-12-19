@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/Base_model.php';
 
+/** [PBO][PEMWEB] Model daftar tagihan menunggak dan jejak tindakan pemilik/penyewa. */
 class RiwayatTunggakan extends Base_model
 {
     protected string $table = 'riwayat_tunggakan';

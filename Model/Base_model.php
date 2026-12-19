@@ -1,6 +1,6 @@
 <?php
 
-//buat abstrak base modelnya
+/** [PBO][PEMWEB] Abstraksi CRUD dan transaksi PDO yang diwarisi model-model domain. */
 abstract class Base_model
 {
     protected PDO $db;
@@ -8,6 +8,7 @@ abstract class Base_model
     protected string $table = '';
     protected string $primary_key = 'id';
 
+    // [PBO] PDO dapat diinjeksi agar model terkait berbagi koneksi; jika tidak, buat koneksi sendiri.
     public function __construct(?PDO $db = null)
     {
         if ($db === null) {
@@ -49,6 +50,7 @@ abstract class Base_model
     }
 
     //menambahkan data
+    // [PEMWEB] Nilai data dikirim sebagai parameter PDO untuk memisahkannya dari SQL.
     public function insert(array $data): bool
     {
         if(empty($data)) {

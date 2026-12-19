@@ -1,4 +1,5 @@
 <?php
+// [PEMWEB] Kerangka dashboard pemilik memilih partial berdasarkan tab dan menampilkan feedback.
 /** @var array<string, string> $tabList */
 /** @var string $tab */
 /** @var callable $e */
@@ -109,6 +110,7 @@ $unreadNotificationCount = count(array_filter(
             require __DIR__ . '/components/dashboard/feedback/pemilik.php';
             ?>
 
+            <!-- [PEMWEB] Konten utama berganti sesuai tab yang dipilih pada navigasi pemilik. -->
             <?php if ($tab === 'overview'): ?>
                 <?php require __DIR__ . '/partials-pemilik/overview.php'; ?>
             <?php elseif ($tab === 'units'): ?>

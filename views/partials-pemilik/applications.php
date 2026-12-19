@@ -1,9 +1,11 @@
 <?php
+// [PEMWEB] Tabel pengajuan memuat detail calon penyewa dan tindakan setuju atau tolak.
 /** @var array<string, mixed> $dashboardData Data pengajuan pemilik dari controller. */
 /** @var callable $e Fungsi escape dari template induk. */
 /** @var callable $date Formatter tanggal dari template induk. */
 /** @var callable $statusClass Formatter status dari template induk. */
 /** @var string $csrfToken Token keamanan formulir. */
+/** @var array<string, mixed> $tabelFilter Konfigurasi filter dari dashboard pemilik. */
 ?>
 
 <section class="panel">
@@ -16,6 +18,14 @@
             <?= count($dashboardData['applications']) ?> pengajuan
         </span>
     </div>
+
+    <?php
+    // [PEMWEB][DAA] Gunakan filter bersama dengan konfigurasi khusus pengajuan.
+    $filterKey = 'applications';
+    $filterTab = 'applications';
+    $filterConfig = $tabelFilter['applications'];
+    require __DIR__ . '/filter-form.php';
+    ?>
 
     <?php if (!$dashboardData['applications']): ?>
         <div class="empty-state">

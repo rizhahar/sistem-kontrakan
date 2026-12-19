@@ -1,3 +1,4 @@
+// [PEMWEB] Ikon dan event toggle membantu pengguna menampilkan atau menyamarkan password.
 const ikonMataTerbuka = `
     <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"></path>
@@ -42,6 +43,7 @@ document.querySelectorAll("[data-password-target]").forEach((button) => {
     });
 });
 
+// [PEMWEB] Pemeriksaan langsung menyamakan konfirmasi dan mengatur validasi form browser.
 const password = document.getElementById("pw");
 const konfirmasi = document.getElementById("konfirmasi_pw");
 const feedback = document.getElementById("password-feedback");

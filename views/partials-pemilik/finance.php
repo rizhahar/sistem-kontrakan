@@ -1,12 +1,15 @@
 <?php
+// [PEMWEB] Tab keuangan merangkum tagihan, tunggakan, transaksi, dan tindakan verifikasi.
 /** @var array<string, mixed> $dashboardData Data tagihan dan transaksi dari controller. */
 /** @var callable $money Formatter nominal dari template induk. */
 /** @var callable $e Fungsi escape dari template induk. */
 /** @var callable $date Formatter tanggal dari template induk. */
 /** @var callable $statusClass Formatter status dari template induk. */
 /** @var string $csrfToken Token keamanan formulir. */
+/** @var array<string, mixed> $tabelFilter Konfigurasi filter dari dashboard pemilik. */
 ?>
 
+<!-- [PEMWEB] Kartu ringkasan menunjukkan jumlah tagihan, transaksi, dan saldo tertunda. -->
 <section class="stat-grid finance-stats">
     <article class="stat-card">
         <span class="stat-icon icon-blue">▤</span>
@@ -41,6 +44,14 @@
             <p>Tagihan yang lewat jatuh tempo ditandai menunggak tanpa tambahan denda.</p>
         </div>
     </div>
+
+    <?php
+    // [PEMWEB][DAA] Terapkan filter bersama pada tabel tagihan di tab keuangan.
+    $filterKey = 'bills';
+    $filterTab = 'finance';
+    $filterConfig = $tabelFilter['bills'];
+    require __DIR__ . '/filter-form.php';
+    ?>
 
     <?php if (!$dashboardData['bills']): ?>
         <div class="empty-state">
@@ -129,6 +140,14 @@
         </div>
     </div>
 
+    <?php
+    // [PEMWEB][DAA] Terapkan filter bersama pada riwayat tunggakan.
+    $filterKey = 'overdue_history';
+    $filterTab = 'finance';
+    $filterConfig = $tabelFilter['overdue_history'];
+    require __DIR__ . '/filter-form.php';
+    ?>
+
     <?php if (!$dashboardData['overdue_history']): ?>
         <div class="empty-state">
             <span>✓</span>
@@ -176,6 +195,14 @@
             <p>Transaksi yang dicatat oleh penyewa.</p>
         </div>
     </div>
+
+    <?php
+    // [PEMWEB][DAA] Terapkan filter bersama pada riwayat transaksi.
+    $filterKey = 'transactions';
+    $filterTab = 'finance';
+    $filterConfig = $tabelFilter['transactions'];
+    require __DIR__ . '/filter-form.php';
+    ?>
 
     <?php if (!$dashboardData['transactions']): ?>
         <div class="empty-state">

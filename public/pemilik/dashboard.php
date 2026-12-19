@@ -1,28 +1,30 @@
 <?php
+// [PEMWEB] Halaman GET dashboard pemilik: validasi session, muat data tiap tab, lalu render view.
 session_start();
 
-// Ambil data akun dari session setelah pengguna berhasil login.
+// [PEMWEB] Pastikan pemilik sudah login sebelum dashboard diproses.
 if (empty($_SESSION['user'])) {
     header('Location: ../index.php?page=login');
     exit;
 }
 
-// Halaman ini khusus untuk pemilik, bukan untuk penyewa.
+// [PEMWEB] Batasi route dashboard ini untuk peran pemilik.
 if (($_SESSION['user']['role'] ?? '') !== 'pemilik') {
     http_response_code(403);
     exit('Akses ditolak. Halaman ini hanya untuk pemilik.');
 }
 
-// Token ini dipakai untuk memeriksa form yang mengubah data.
+// [PEMWEB] Sediakan token CSRF untuk form POST yang mengubah data.
 if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
-// Hubungkan halaman dengan database dan ambil ID pemilik yang login.
+// [PEMWEB][PBO] Siapkan koneksi dan controller/model yang memasok data dashboard pemilik.
 require_once __DIR__ . '/../../Config/Koneksi.php';
 $pdo = (new database())->connect();
 require_once __DIR__ . '/../../Controller/Pengajuansewacontroller.php';
 require_once __DIR__ . '/../../Controller/Kontrakancontroller.php';
+require_once __DIR__ . '/../../Model/AlgoritmaFilter.php';
 require_once __DIR__ . '/../../Controller/Sewacontroller.php';
 require_once __DIR__ . '/../../Controller/Notifikasicontroller.php';
 require_once __DIR__ . '/../../Controller/Usercontroller.php';
@@ -52,16 +54,104 @@ $tabList = [
     'notifications' => 'Notifikasi',
     'profile' => 'Profil',
 ];
-// Pilih tab dari URL. Jika tab tidak dikenal, tampilkan ringkasan.
+// [PEMWEB][DAA] Konfigurasi whitelist GET menjadi opsi form sekaligus batas filter/urutan.
+$tabelFilter = [
+    'applications' => [
+        'kolom_cari' => ['nama_penyewa', 'email', 'no_hp', 'nama_unit'],
+        'status_kolom' => 'status_pengajuan',
+        'status_opsi' => ['pending', 'disetujui', 'ditolak'],
+        'status_label' => ['pending' => 'Menunggu', 'disetujui' => 'Disetujui', 'ditolak' => 'Ditolak'],
+        'id' => 'id_pengajuan',
+        'urutan' => [
+            'terbaru' => ['field' => 'id_pengajuan', 'arah' => 'desc', 'label' => 'Terbaru'],
+            'nama' => ['field' => 'nama_penyewa', 'arah' => 'asc', 'label' => 'Nama penyewa'],
+            'unit' => ['field' => 'nama_unit', 'arah' => 'asc', 'label' => 'Nama unit'],
+            'status' => ['field' => 'status_pengajuan', 'arah' => 'asc', 'label' => 'Status'],
+        ],
+    ],
+    'tenants' => [
+        'kolom_cari' => ['nama', 'email', 'no_hp', 'nama_unit'],
+        'status_kolom' => 'status_kontrak',
+        'status_opsi' => ['aktif', 'pengajuan_berhenti', 'selesai'],
+        'status_label' => ['aktif' => 'Aktif', 'pengajuan_berhenti' => 'Pengajuan berhenti', 'selesai' => 'Selesai'],
+        'id' => 'id_user',
+        'urutan' => [
+            'terbaru' => ['field' => 'id_user', 'arah' => 'desc', 'label' => 'Terbaru'],
+            'nama' => ['field' => 'nama', 'arah' => 'asc', 'label' => 'Nama penyewa'],
+            'unit' => ['field' => 'nama_unit', 'arah' => 'asc', 'label' => 'Nama unit'],
+            'status' => ['field' => 'status_kontrak', 'arah' => 'asc', 'label' => 'Status'],
+        ],
+    ],
+    'contracts' => [
+        'kolom_cari' => ['nama_penyewa', 'nama_unit', 'status_kontrak', 'jadwal_tagihan'],
+        'status_kolom' => 'status_kontrak',
+        'status_opsi' => ['aktif', 'pengajuan_berhenti', 'selesai'],
+        'status_label' => ['aktif' => 'Aktif', 'pengajuan_berhenti' => 'Pengajuan berhenti', 'selesai' => 'Selesai'],
+        'id' => 'id_kontrak_sewa',
+        'urutan' => [
+            'terbaru' => ['field' => 'id_kontrak_sewa', 'arah' => 'desc', 'label' => 'Terbaru'],
+            'nama' => ['field' => 'nama_penyewa', 'arah' => 'asc', 'label' => 'Nama penyewa'],
+            'unit' => ['field' => 'nama_unit', 'arah' => 'asc', 'label' => 'Nama unit'],
+            'mulai' => ['field' => 'tanggal_mulai', 'arah' => 'desc', 'label' => 'Mulai sewa'],
+            'harga' => ['field' => 'harga_sewa', 'arah' => 'desc', 'label' => 'Harga tertinggi'],
+            'status' => ['field' => 'status_kontrak', 'arah' => 'asc', 'label' => 'Status'],
+        ],
+    ],
+    'bills' => [
+        'kolom_cari' => ['nama_penyewa', 'nama_unit', 'status_tagihan'],
+        'status_kolom' => 'status_tagihan',
+        'status_opsi' => ['belum_bayar', 'menunggak', 'lunas'],
+        'status_label' => ['belum_bayar' => 'Belum bayar', 'menunggak' => 'Menunggak', 'lunas' => 'Lunas'],
+        'id' => 'id_tagihan',
+        'urutan' => [
+            'terbaru' => ['field' => 'id_tagihan', 'arah' => 'desc', 'label' => 'Terbaru'],
+            'jatuh_tempo' => ['field' => 'tanggal_jatuh_tempo', 'arah' => 'desc', 'label' => 'Jatuh tempo'],
+            'nama' => ['field' => 'nama_penyewa', 'arah' => 'asc', 'label' => 'Nama penyewa'],
+            'jumlah' => ['field' => 'total_tagihan', 'arah' => 'desc', 'label' => 'Jumlah tertinggi'],
+            'status' => ['field' => 'status_tagihan', 'arah' => 'asc', 'label' => 'Status'],
+        ],
+    ],
+    'overdue_history' => [
+        'kolom_cari' => ['nama_penyewa', 'nama_unit', 'jenis_tindakan', 'catatan'],
+        'status_kolom' => 'status_tagihan',
+        'status_opsi' => ['belum_bayar', 'menunggak', 'lunas'],
+        'status_label' => ['belum_bayar' => 'Belum bayar', 'menunggak' => 'Menunggak', 'lunas' => 'Lunas'],
+        'id' => 'id_tunggakan',
+        'urutan' => [
+            'terbaru' => ['field' => 'id_tunggakan', 'arah' => 'desc', 'label' => 'Terbaru'],
+            'tanggal' => ['field' => 'tanggal_tindakan', 'arah' => 'desc', 'label' => 'Tanggal tindakan'],
+            'nama' => ['field' => 'nama_penyewa', 'arah' => 'asc', 'label' => 'Nama penyewa'],
+            'unit' => ['field' => 'nama_unit', 'arah' => 'asc', 'label' => 'Nama unit'],
+            'status' => ['field' => 'status_tagihan', 'arah' => 'asc', 'label' => 'Status'],
+        ],
+    ],
+    'transactions' => [
+        'kolom_cari' => ['nama_penyewa', 'metode_pembayaran', 'status_transaksi'],
+        'status_kolom' => 'status_transaksi',
+        'status_opsi' => ['menunggu_verifikasi', 'terverifikasi', 'ditolak'],
+        'status_label' => ['menunggu_verifikasi' => 'Menunggu verifikasi', 'terverifikasi' => 'Terverifikasi', 'ditolak' => 'Ditolak'],
+        'id' => 'id_transaksi',
+        'urutan' => [
+            'terbaru' => ['field' => 'id_transaksi', 'arah' => 'desc', 'label' => 'Terbaru'],
+            'tanggal' => ['field' => 'tanggal_bayar', 'arah' => 'desc', 'label' => 'Tanggal bayar'],
+            'nama' => ['field' => 'nama_penyewa', 'arah' => 'asc', 'label' => 'Nama penyewa'],
+            'nominal' => ['field' => 'nominal', 'arah' => 'desc', 'label' => 'Nominal tertinggi'],
+            'status' => ['field' => 'status_transaksi', 'arah' => 'asc', 'label' => 'Status'],
+        ],
+    ],
+];
+
+// [PEMWEB] Tab berasal dari GET; nilai di luar daftar kembali ke ringkasan.
 $tab = (string) ($_GET['tab'] ?? 'overview');
 if (!isset($tabList[$tab])) {
     $tab = 'overview';
 }
 
-// Amankan teks sebelum ditampilkan ke HTML.
+// [PEMWEB] Escape teks sebelum dirender agar nilai data tidak menjadi markup HTML.
 $e = function ($value): string {
     return htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
 };
+// [PEMWEB] Ambil pesan sekali-pakai dari session untuk ditampilkan setelah redirect POST.
 $csrfToken = $e($_SESSION['csrf_token']);
 $userName = (string) ($_SESSION['user']['nama'] ?? 'Pemilik');
 $applicationMessage = (string) ($_SESSION['owner_application_flash'] ?? '');
@@ -94,9 +184,15 @@ $dashboardData = [
     'stats' => ['units' => 0, 'available' => 0, 'pending' => 0, 'outstanding' => 0],
 ];
 $loadError = false;
+$unitFilter = ['keyword' => '', 'status' => '', 'harga_min' => null, 'harga_max' => null, 'urutan' => 'terbaru'];
+$filterState = [];
+// [PEMWEB][DAA] Normalisasi semua filter dari query string sebelum data dirender.
+foreach ($tabelFilter as $kunci => $konfigurasi) {
+    $filterState[$kunci] = AlgoritmaFilter::normalisasi($_GET, $konfigurasi, $kunci);
+}
 
 try {
-    // Dua helper ini menjalankan query dengan parameter agar input tidak ditempel langsung ke SQL.
+    // [PBO] Helper PDO mengeksekusi query terparameterisasi untuk ringkasan dan daftar dashboard.
     $scalar = static function (PDO $pdo, string $sql, array $params): mixed {
         $query = $pdo->prepare($sql);
         $query->execute($params);
@@ -141,8 +237,9 @@ try {
         $ownerParam
     );
 
-    // Daftar unit yang benar-benar dimiliki oleh akun ini.
-    $dashboardData['units'] = $unitController->index();
+    // [DAA] Jalur unit: dashboard → controller → model → Introsort.
+    $unitFilter = $unitController->normalizeFilter($_GET);
+    $dashboardData['units'] = $unitController->cari($unitFilter);
     // Pengajuan sewa yang masuk untuk unit milik akun ini.
     $dashboardData['applications'] = $applicationController->indexPemilik();
     // Penyewa yang sudah memiliki kontrak pada unit milik akun ini.
@@ -182,14 +279,23 @@ try {
          ORDER BY t.id_transaksi DESC',
         $ownerParam
     );
-    // Controller membatasi daftar notifikasi ke pemilik yang sedang login.
+    // [PEMWEB][DAA] Jalur tabel: GET → AlgoritmaFilter → Introsort → tampilan dashboard.
+    foreach ($tabelFilter as $kunci => $konfigurasi) {
+        $dashboardData[$kunci] = AlgoritmaFilter::terapkan(
+            $dashboardData[$kunci],
+            $konfigurasi,
+            $filterState[$kunci]
+        );
+    }
+
+    // [PBO] Controller membatasi notifikasi ke pemilik yang sedang login.
     $dashboardData['notifications'] = $notificationController->index();
 } catch (PDOException $exception) {
-    // Simpan detail error ke log server, tetapi tampilkan pesan umum di halaman.
+    // [PEMWEB] Simpan detail error di log; dashboard tetap merender pesan umum, bukan detail internal.
     error_log($exception->getMessage());
     $loadError = true;
 }
 
 
-// Kirim data yang sudah diambil ke file tampilan dashboard pemilik.
+// [PEMWEB] Render view dengan data yang sudah disiapkan untuk tab dashboard.
 require __DIR__ . '/../../views/dashboard-pemilik.php';

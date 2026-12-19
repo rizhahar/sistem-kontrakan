@@ -1,12 +1,15 @@
 <?php
+// [PEMWEB] Endpoint POST pemilik untuk menyetujui atau menolak pengajuan sewa.
 session_start();
 
+// [PEMWEB] Aksi pengajuan hanya diproses melalui POST.
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Allow: POST');
     http_response_code(405);
     exit('Endpoint ini hanya menerima POST.');
 }
 
+// [PEMWEB] Wajibkan session pemilik yang terautentikasi.
 if (empty($_SESSION['user']['id_user'])) {
     header('Location: ../index.php?page=login');
     exit;
@@ -17,6 +20,7 @@ if (($_SESSION['user']['role'] ?? '') !== 'pemilik') {
     exit('Akses ditolak.');
 }
 
+// [PEMWEB] Validasi token CSRF sebelum meneruskan keputusan pengajuan.
 $sessionToken = $_SESSION['csrf_token'] ?? '';
 $postedToken = $_POST['csrf_token'] ?? '';
 if (!is_string($sessionToken) || !is_string($postedToken)
@@ -31,6 +35,7 @@ if (!is_string($action)) {
     $action = '';
 }
 
+// [PBO] Controller memeriksa dan menjalankan keputusan terhadap pengajuan sewa.
 try {
     require_once __DIR__ . '/../../Config/Koneksi.php';
     require_once __DIR__ . '/../../Controller/Pengajuansewacontroller.php';
@@ -55,6 +60,7 @@ try {
     $result = ['status' => false, 'pesan' => 'Pengajuan belum berhasil diproses. Silakan coba lagi.'];
 }
 
+// [PEMWEB] Simpan hasil sementara, lalu redirect ke daftar pengajuan.
 $_SESSION['owner_application_flash'] = (string) ($result['pesan'] ?? 'Pengajuan belum berhasil diproses.');
 $_SESSION['owner_application_flash_type'] = !empty($result['status']) ? 'success' : 'error';
 header('Location: dashboard.php?tab=applications');

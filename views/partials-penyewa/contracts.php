@@ -1,4 +1,5 @@
 <?php
+// [PEMWEB] Kartu kontrak menampilkan periode, kontak pemilik, dan formulir pengakhiran sewa.
 /** @var array<string, mixed> $tenantData Data kontrak dan pengakhiran penyewa. */
 /** @var callable $statusClass Formatter status dari template induk. */
 /** @var callable $e Fungsi escape dari template induk. */
@@ -17,6 +18,7 @@
     <div class="contract-grid">
         <?php foreach ($tenantData['contracts'] as $contract): ?>
             <?php
+            // [PEMWEB][PBO] Objek DateTimeImmutable membaca batas hari pada periode tagihan.
             $latestTermination = null;
             foreach ($tenantData['termination_requests'] as $terminationRequest) {
                 if ((int) $terminationRequest['id_kontrak_sewa'] === (int) $contract['id_kontrak_sewa']) {

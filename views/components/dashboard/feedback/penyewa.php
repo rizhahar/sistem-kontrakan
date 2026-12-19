@@ -1,4 +1,5 @@
 <?php
+// [PEMWEB] Partial ini merender error pemuatan dan feedback pengajuan atau pembayaran penyewa.
 /** @var bool $loadError */
 /** @var string $applicationMessage */
 /** @var string $applicationMessageType */

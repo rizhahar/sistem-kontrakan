@@ -1,12 +1,15 @@
 <?php
+// [PEMWEB] Endpoint POST pemilik untuk verifikasi transaksi atau pencatatan pembayaran tunai.
 session_start();
 
+// [PEMWEB] Perubahan pembayaran hanya dapat dikirim melalui POST.
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Allow: POST');
     http_response_code(405);
     exit('Endpoint ini hanya menerima POST.');
 }
 
+// [PEMWEB] Pastikan pengguna yang meminta aksi adalah pemilik yang sudah login.
 if (empty($_SESSION['user']['id_user'])) {
     header('Location: ../index.php?page=login');
     exit;
@@ -17,6 +20,7 @@ if (($_SESSION['user']['role'] ?? '') !== 'pemilik') {
     exit('Akses ditolak.');
 }
 
+// [PEMWEB] Tolak request jika token CSRF form tidak cocok dengan session.
 $sessionToken = $_SESSION['csrf_token'] ?? '';
 $postedToken = $_POST['csrf_token'] ?? '';
 if (!is_string($sessionToken) || !is_string($postedToken)
@@ -31,6 +35,7 @@ if (!is_string($action)) {
     $action = '';
 }
 
+// [PBO] Controller menjalankan verifikasi transaksi atau pencatatan pembayaran tunai.
 try {
     require_once __DIR__ . '/../../Config/Koneksi.php';
     require_once __DIR__ . '/../../Controller/Transaksicontroller.php';
@@ -68,6 +73,7 @@ try {
     $result = ['status' => false, 'pesan' => 'Pembayaran belum berhasil diproses. Silakan coba lagi.'];
 }
 
+// [PEMWEB] Simpan pesan hasil dan redirect kembali ke tab keuangan.
 $_SESSION['owner_payment_flash'] = (string) ($result['pesan'] ?? 'Pembayaran belum berhasil diproses.');
 $_SESSION['owner_payment_flash_type'] = !empty($result['status']) ? 'success' : 'error';
 header('Location: dashboard.php?tab=finance');

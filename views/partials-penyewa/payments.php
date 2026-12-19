@@ -1,4 +1,5 @@
 <?php
+// [PEMWEB] Tab pembayaran menampilkan tagihan, riwayat, dan checkout sesuai metode bayar.
 /** @var callable $money Formatter nominal dari template induk. */
 /** @var array<string, mixed> $tenantData Data tagihan dan transaksi dari controller. */
 /** @var callable $e Fungsi escape dari template induk. */
@@ -6,6 +7,7 @@
 /** @var callable $statusClass Formatter status dari template induk. */
 /** @var string $csrfToken Token keamanan formulir. */
 
+// [PEMWEB] Checkout hanya dibuka untuk tagihan terpilih yang masih memiliki sisa pembayaran.
 // Form pembayaran hanya dibuka untuk tagihan yang dipilih, bukan di setiap baris tabel.
 $selectedBill = null;
 $selectedBillRemaining = 0.0;

@@ -1,12 +1,15 @@
 <?php
+// [PEMWEB] Endpoint POST pemilik untuk mengubah status ketersediaan unit.
 session_start();
 
+// [PEMWEB] Perubahan status unit hanya diterima melalui POST.
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Allow: POST');
     http_response_code(405);
     exit('Endpoint ini hanya menerima POST.');
 }
 
+// [PEMWEB] Pastikan akun yang mengubah status adalah pemilik yang sudah login.
 if (empty($_SESSION['user']['id_user'])) {
     header('Location: ../index.php?page=login');
     exit;
@@ -17,6 +20,7 @@ if (($_SESSION['user']['role'] ?? '') !== 'pemilik') {
     exit('Akses ditolak.');
 }
 
+// [PEMWEB] Validasi token CSRF sebelum memproses perubahan status.
 $sessionToken = $_SESSION['csrf_token'] ?? '';
 $postedToken = $_POST['csrf_token'] ?? '';
 if (!is_string($sessionToken) || !is_string($postedToken)
@@ -30,6 +34,7 @@ $action = $_POST['action'] ?? '';
 if (!is_string($action) || $action !== 'unit_status') {
     $result = ['status' => false, 'pesan' => 'Aksi unit tidak dikenal.'];
 } else {
+    // [PBO] Controller memvalidasi kepemilikan unit dan aturan perubahan status.
     try {
         require_once __DIR__ . '/../../Config/Koneksi.php';
         require_once __DIR__ . '/../../Controller/Kontrakancontroller.php';
@@ -53,6 +58,7 @@ if (!is_string($action) || $action !== 'unit_status') {
     }
 }
 
+// [PEMWEB] Simpan hasil sebagai flash message lalu kembali ke tab unit.
 $_SESSION['owner_unit_flash'] = (string) ($result['pesan'] ?? 'Status unit belum berhasil diperbarui.');
 $_SESSION['owner_unit_flash_type'] = !empty($result['status']) ? 'success' : 'error';
 header('Location: dashboard.php?tab=units');

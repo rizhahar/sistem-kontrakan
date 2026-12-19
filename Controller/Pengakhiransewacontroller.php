@@ -5,6 +5,7 @@ require_once __DIR__ . '/../Model/Sewa.php';
 require_once __DIR__ . '/../Model/Kontrakan.php';
 require_once __DIR__ . '/../Model/AuthTrait.php';
 
+/** [PEMWEB] Mengelola permohonan akhir sewa, pemeriksaan kewajiban, dan keputusan pemilik. */
 class Pengakhiransewacontroller
 {
     use AuthTrait;
@@ -77,6 +78,7 @@ class Pengakhiransewacontroller
     }
 
     // Penyewa mengajukan pengakhiran untuk kontraknya yang masih aktif.
+    // [PEMWEB] Pastikan kontrak milik penyewa, masih aktif, dan tanggal keluar sesuai periode tagihan.
     public function ajukan(int $idKontrakSewa, array $data): array
     {
         if (!$this->isLogin() || !$this->hasRole('penyewa')) {

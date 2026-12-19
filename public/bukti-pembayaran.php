@@ -1,5 +1,7 @@
 <?php
 
+// [PEMWEB] Rute GET untuk melihat/mengunduh bukti pembayaran berdasarkan ID transaksi.
+// [PEMWEB] Session diperlukan untuk memeriksa akun dan peran peminta.
 session_start();
 
 // Ambil pengguna dan ID dari session/query string; tanpa login langsung ditolak.
@@ -10,7 +12,7 @@ if (!is_array($user) || !$idTransaksi || !in_array($user['role'] ?? '', ['pemili
     exit('Bukti tidak ditemukan.');
 }
 
-// Cari transaksi terlebih dahulu agar hak akses diperiksa dari data di database.
+// [PEMWEB][PBO] Ambil transaksi dengan prepared statement sebelum memeriksa kepemilikan berkas.
 require_once __DIR__ . '/../Config/Koneksi.php';
 $pdo = (new database())->connect();
 $stmt = $pdo->prepare(
@@ -22,7 +24,7 @@ $stmt = $pdo->prepare(
 $stmt->execute(['id' => $idTransaksi]);
 $transaction = $stmt->fetch(PDO::FETCH_ASSOC);
 
-// Hanya pemilik transaksi atau penyewa pembayar yang boleh melihat berkas.
+// [PEMWEB] Hanya pemilik transaksi atau penyewa pembayar yang boleh melihat berkas.
 $userId = (int) ($user['id_user'] ?? 0);
 $authorized = $transaction && (
     (($user['role'] ?? '') === 'pemilik' && (int) $transaction['id_user_pemilik'] === $userId)
@@ -34,7 +36,7 @@ if (!$authorized || !preg_match('#^storage/payment-proofs/[a-f0-9]{32}\.(jpg|png
     exit('Bukti tidak ditemukan.');
 }
 
-// Batasi lokasi file ke folder bukti dan cegah path traversal.
+// [PEMWEB] Batasi lokasi file ke folder bukti dan cegah path traversal.
 $filePath = realpath(__DIR__ . '/../' . $storedPath);
 $proofDirectory = realpath(__DIR__ . '/../storage/payment-proofs');
 if (!$filePath || !$proofDirectory || !str_starts_with($filePath, $proofDirectory . DIRECTORY_SEPARATOR) || !is_file($filePath)) {
@@ -42,14 +44,14 @@ if (!$filePath || !$proofDirectory || !str_starts_with($filePath, $proofDirector
     exit('Bukti tidak ditemukan.');
 }
 
-// Periksa ulang tipe berkas sebelum dikirim ke browser.
+// [PEMWEB] Periksa ulang tipe berkas sebelum dikirim ke browser.
 $mime = (new finfo(FILEINFO_MIME_TYPE))->file($filePath);
 if (!in_array($mime, ['image/jpeg', 'image/png', 'application/pdf'], true)) {
     http_response_code(404);
     exit('Bukti tidak ditemukan.');
 }
 
-// PDF diunduh sebagai attachment; gambar boleh dibuka langsung di tab baru.
+// [PEMWEB] PDF diunduh sebagai attachment; gambar boleh dibuka langsung di tab baru.
 header('Content-Type: ' . $mime);
 header('Content-Length: ' . (string) filesize($filePath));
 $disposition = $mime === 'application/pdf' ? 'attachment' : 'inline';

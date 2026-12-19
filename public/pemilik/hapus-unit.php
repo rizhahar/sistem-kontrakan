@@ -1,12 +1,15 @@
 <?php
+// [PEMWEB] Endpoint POST pemilik untuk menghapus unit; validasi sesi dan CSRF sebelum memproses aksi.
 session_start();
 
+// [PEMWEB] Tolak metode selain POST agar operasi penghapusan tidak dipicu lewat GET.
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Allow: POST');
     http_response_code(405);
     exit('Endpoint ini hanya menerima POST.');
 }
 
+// [PEMWEB] Pastikan pemilik masih login sebelum menerima perubahan data.
 if (empty($_SESSION['user']['id_user'])) {
     header('Location: ../index.php?page=login');
     exit;
@@ -17,6 +20,7 @@ if (($_SESSION['user']['role'] ?? '') !== 'pemilik') {
     exit('Akses ditolak.');
 }
 
+// [PEMWEB] Cocokkan token CSRF dari session dengan token POST.
 $sessionToken = $_SESSION['csrf_token'] ?? '';
 $postedToken = $_POST['csrf_token'] ?? '';
 if (!is_string($sessionToken) || !is_string($postedToken)
@@ -26,6 +30,7 @@ if (!is_string($sessionToken) || !is_string($postedToken)
     exit('Permintaan tidak valid. Muat ulang halaman lalu coba lagi.');
 }
 
+// [PEMWEB][PBO] Dispatch aksi hapus ke controller unit setelah validasi request.
 $action = $_POST['action'] ?? '';
 if (!is_string($action) || $action !== 'unit_delete') {
     $result = ['status' => false, 'pesan' => 'Aksi unit tidak dikenal.'];
@@ -44,6 +49,7 @@ if (!is_string($action) || $action !== 'unit_delete') {
     }
 }
 
+// [PEMWEB] Simpan hasil sebagai flash message lalu kembali ke tab unit.
 $_SESSION['owner_unit_flash'] = (string) ($result['pesan'] ?? 'Unit belum berhasil diproses.');
 $_SESSION['owner_unit_flash_type'] = !empty($result['status']) ? 'success' : 'error';
 header('Location: dashboard.php?tab=units');

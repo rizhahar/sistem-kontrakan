@@ -4,11 +4,13 @@ require_once __DIR__ . '/Base_model.php';
 require_once __DIR__ . '/Tagihan.php';
 require_once __DIR__ . '/Notifikasi.php';
 
+/** [PBO][PEMWEB] Model pengajuan sewa dan transisi atomik menuju kontrak/tagihan. */
 class PengajuanSewa extends Base_model
 {
     protected string $table = 'pengajuan_sewa';
     protected string $primary_key = 'id_pengajuan';
 
+    // [PEMWEB] Kunci unit yang masih tersedia lalu simpan pengajuan dan notifikasi secara atomik.
     public function createPengajuan(array $data): bool
     {
         $this->db->beginTransaction();
@@ -134,6 +136,7 @@ class PengajuanSewa extends Base_model
         return $query->fetch(PDO::FETCH_ASSOC);
     }
 
+    // [PEMWEB] Kunci pengajuan dan unit; kontrak, jadwal tagihan, status, serta notifikasi ikut satu transaksi.
     public function setujuiSewaBaru(int $idPengajuan, int $idPemilik): bool
     {
         try {
@@ -275,6 +278,7 @@ class PengajuanSewa extends Base_model
         }
     }
 
+    // [PEMWEB] Tolak hanya pengajuan pending milik unit pemilik ini dan catat notifikasi sebelum commit.
     public function tolakPending(int $idPengajuan, int $idPemilik, string $alasan): bool
     {
         $this->db->beginTransaction();
@@ -329,6 +333,7 @@ class PengajuanSewa extends Base_model
         }
     }
 
+    // [PEMWEB] Hapus hanya pengajuan pending penyewa ini; notifikasi pembatalan ikut transaksi.
     public function batalkanPending(int $idPengajuan, int $idPenyewa): bool
     {
         $this->db->beginTransaction();

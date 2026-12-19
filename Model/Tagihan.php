@@ -4,6 +4,7 @@
 require_once __DIR__ . '/Base_model.php';
 require_once __DIR__ . '/Notifikasi.php';
 
+/** [PBO][PEMWEB] Model tagihan dan status tunggakan yang diturunkan dari jatuh tempo/pembayaran. */
 class Tagihan extends Base_model
 {
     protected string $table = 'tagihan';
@@ -144,6 +145,7 @@ class Tagihan extends Base_model
      * Dipanggil saat dashboard memuat daftar tagihan; pembaruan hanya terjadi
      * sekali karena hanya status belum_bayar yang diproses.
      */
+    // [PEMWEB] Kunci tagihan terlambat, ubah status, catat riwayat, dan kirim notifikasi dalam satu transaksi.
     public function tandaiLewatJatuhTempo(?string $tanggalHariIni = null): int
     {
         $hariIni = $tanggalHariIni ?? date('Y-m-d');

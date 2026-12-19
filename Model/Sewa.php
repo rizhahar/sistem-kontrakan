@@ -4,6 +4,7 @@
 require_once __DIR__ . '/Base_model.php';
 require_once __DIR__ . '/Tagihan.php';
 
+/** [PBO][PEMWEB] Model kontrak sewa, query relasi, dan pembaruan durasi/tagihan. */
 class Sewa extends Base_model
 {
     protected string $table = 'sewa';
@@ -165,6 +166,7 @@ class Sewa extends Base_model
     }
 
     // Perpanjangan kontrak dan tagihan tambahannya disimpan dalam satu transaksi.
+    // [PEMWEB] Kunci kontrak, buat periode tagihan tambahan, dan ubah tanggal akhir secara atomik.
     public function perpanjangKontrak(
         int $idKontrak,
         int $idPemilik,
@@ -285,6 +287,7 @@ class Sewa extends Base_model
         }
     }
 
+    // Pecah durasi tambahan pada batas bulan; bulan yang tidak penuh dihitung prorata.
     private function buatJadwalPerpanjangan(
         DateTimeImmutable $tanggalMulai,
         DateTimeImmutable $tanggalBerakhir,

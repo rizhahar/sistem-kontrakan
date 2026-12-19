@@ -1,4 +1,5 @@
 /* Shared earthy theme for the public portal and account pages. */
+/* [PEMWEB] Token tema menyatukan warna, tipografi, dan latar antarmuka. */
 :root {
     color-scheme: light;
     --theme-ink: #29382f;
@@ -32,6 +33,7 @@ textarea:focus-visible {
     outline-offset: 3px;
 }
 
+/* [PEMWEB] Aksen merek dan navigasi dipakai bersama oleh portal dan akun. */
 /* Shared brand and navigation accents. */
 .brand,
 .mobile-brand {
@@ -49,6 +51,7 @@ textarea:focus-visible {
     color: var(--theme-forest);
 }
 
+/* [PEMWEB] Tema portal mempertahankan galeri foto dengan permukaan warna hangat. */
 /* Public landing page: keep the photo-led layout, warm up its surfaces. */
 .portal-header {
     background: #fbfaf7ed;
@@ -103,6 +106,7 @@ textarea:focus-visible {
     background: #f5f3ea;
 }
 
+/* [PEMWEB] Tema dashboard dan form unit menyelaraskan panel, input, dan tombol. */
 /* Dashboard and unit form. */
 body:has(.dashboard-shell),
 body:has(.unit-form-page) {
@@ -253,6 +257,7 @@ tbody tr:hover {
     border-color: var(--theme-border);
 }
 
+/* [PEMWEB] Tema halaman autentikasi menyatukan kartu, panel merek, dan form. */
 /* Authentication pages. */
 body:has(.auth-card) {
     background:
@@ -303,6 +308,7 @@ body:has(.auth-card) {
     color: var(--theme-forest-dark);
 }
 
+/* [PEMWEB] Aksen sisa menyelaraskan ikon, kartu sambutan, dan panel transaksi. */
 /* Replace remaining legacy blue accents in landing and dashboard components. */
 .icon-blue {
     color: #426c58;
@@ -407,4 +413,36 @@ body:has(.auth-card) {
 .empty-state > span {
     color: var(--theme-forest);
     background: var(--theme-forest-soft);
+}
+
+/* [PEMWEB] CTA kartu unit menampung jalur daftar, login, dan pengajuan langsung. */
+.public-unit-actions {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    margin-top: 18px;
+    padding-top: 15px;
+    border-top: 1px solid var(--theme-border);
+}
+
+.public-unit-actions .button {
+    min-height: 38px;
+}
+
+.public-unit-login-link {
+    color: var(--theme-forest);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.public-unit-login-link:hover {
+    color: var(--theme-forest-dark);
+    text-decoration: underline;
+}
+
+.public-unit-owner-note {
+    color: var(--theme-muted);
+    font-size: 11px;
 }

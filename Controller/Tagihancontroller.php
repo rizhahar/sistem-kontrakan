@@ -7,6 +7,7 @@ require_once __DIR__ . '/../Model/Alokasi_pembayaran.php';
 // Gunakan trait bersama untuk membaca sesi login dan role dari struktur aplikasi aktif.
 require_once __DIR__ . '/../Model/AuthTrait.php';
 
+/** [PEMWEB] Mengatur tagihan, hak akses berdasarkan kontrak, dan ringkasan sisa pembayaran. */
 class Tagihancontroller
 {
     use AuthTrait;
@@ -82,6 +83,7 @@ class Tagihancontroller
     }
 
     //pemilik: membuat tagihan baru untuk kontrak aktif (misal tagihan bulan berikutnya)
+    // [PEMWEB] Pastikan kontrak milik pemilik, tanggal berada dalam masa sewa, dan periode tidak tumpang tindih.
     public function buat(int $idKontrakSewa, array $data): array
     {
         if (!$this->isLogin() || !$this->hasRole('pemilik')) {

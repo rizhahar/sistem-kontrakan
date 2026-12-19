@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/Base_model.php';
 
+/** [PBO][PEMWEB] Model permohonan pengakhiran dan konsistensi tagihan/kontrak/unit. */
 class PengakhiranSewa extends Base_model
 {
     protected string $table = 'pengakhiran_sewa';
@@ -176,6 +177,7 @@ class PengakhiranSewa extends Base_model
         return (bool) $query->fetchColumn();
     }
 
+    // [PEMWEB] Jumlahkan sisa tagihan periode sebelum tanggal keluar memakai alokasi terverifikasi saja.
     public function getTotalKewajiban(int $idKontrak, string $tanggalKeluar): float
     {
         $query = $this->db->prepare(
@@ -209,6 +211,7 @@ class PengakhiranSewa extends Base_model
         return $this->getTotalKewajiban($idKontrak, $tanggalBatas) <= 0.009;
     }
 
+    // [PEMWEB] Kunci kontrak dan pastikan tanggal keluar berada di batas periode tagihan yang sah.
     public function ajukanPengakhiran(
         int $idKontrak,
         int $idPenyewa,
@@ -273,6 +276,8 @@ class PengakhiranSewa extends Base_model
         }
     }
 
+    // [PEMWEB] Dalam satu transaksi, lunasi kewajiban, hapus tagihan masa depan tanpa riwayat,
+    // lalu selesaikan kontrak, bebaskan unit, dan ubah status pengajuan.
     public function setujuiPengakhiran(int $idPengakhiran, int $idPemilik, string $catatan): array
     {
         try {
@@ -426,6 +431,7 @@ class PengakhiranSewa extends Base_model
             : ['status' => false, 'pesan' => 'Pengajuan tidak ditemukan atau sudah diproses.'];
     }
 
+    // Tanggal keluar harus awal periode tagihan atau tepat pada akhir kontrak.
     private function isBillingBoundary(int $idKontrak, string $tanggal, string $tanggalBerakhir): bool
     {
         if ($tanggal === $tanggalBerakhir) {

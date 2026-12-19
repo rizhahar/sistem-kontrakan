@@ -1,12 +1,15 @@
 <?php
+// [PEMWEB] Endpoint POST pemilik untuk menandai satu notifikasi sebagai sudah dibaca.
 session_start();
 
+// [PEMWEB] Endpoint perubahan status notifikasi hanya menerima POST.
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Allow: POST');
     http_response_code(405);
     exit('Endpoint ini hanya menerima POST.');
 }
 
+// [PEMWEB] Pastikan pemilik sudah login sebelum mengubah status notifikasi.
 if (empty($_SESSION['user']['id_user'])) {
     header('Location: ../index.php?page=login');
     exit;
@@ -17,6 +20,7 @@ if (($_SESSION['user']['role'] ?? '') !== 'pemilik') {
     exit('Akses ditolak.');
 }
 
+// [PEMWEB] Periksa token CSRF sebelum menjalankan aksi dari form.
 $sessionToken = $_SESSION['csrf_token'] ?? '';
 $postedToken = $_POST['csrf_token'] ?? '';
 if (!is_string($sessionToken) || !is_string($postedToken)
@@ -31,6 +35,7 @@ if (!is_string($action) || $action !== 'mark_notification_read') {
     $result = ['status' => false, 'pesan' => 'Aksi notifikasi tidak dikenal.'];
 } else {
     try {
+        // [PBO] Controller memproses penandaan notifikasi dan membatasi data berdasarkan akun.
         require_once __DIR__ . '/../../Config/Koneksi.php';
         require_once __DIR__ . '/../../Controller/Notifikasicontroller.php';
 
@@ -48,6 +53,7 @@ if (!is_string($action) || $action !== 'mark_notification_read') {
     }
 }
 
+// [PEMWEB] Simpan hasil satu kali di session lalu kembali ke daftar notifikasi.
 $_SESSION['owner_notification_flash'] = (string) ($result['pesan'] ?? 'Notifikasi belum berhasil diperbarui.');
 $_SESSION['owner_notification_flash_type'] = !empty($result['status']) ? 'success' : 'error';
 header('Location: dashboard.php?tab=notifications');

@@ -4,6 +4,7 @@ require_once __DIR__ . '/../Model/Sewa.php';
 require_once __DIR__ . '/../Model/Kontrakan.php';
 require_once __DIR__ . '/../Model/AuthTrait.php';
 
+/** [PEMWEB] Mengatur daftar, akses detail, dan perpanjangan kontrak sewa. */
 class Sewacontroller
 {
     use AuthTrait;
@@ -64,6 +65,7 @@ class Sewacontroller
     }
 
     // Pemilik dapat menambah durasi kontrak aktif miliknya, maksimal 60 bulan.
+    // [PEMWEB] Cegah perubahan usang/di luar kepemilikan sebelum model memperbarui kontrak dan tagihan.
     public function perpanjang(
         int $idKontrakSewa,
         int $jumlahBulan,

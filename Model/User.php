@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/Base_model.php';
 
+/** [PBO][PEMWEB] Model akun dengan atribut privat, autentikasi password, dan operasi profil. */
 class User extends Base_model
 {
     protected string $table = 'users';
@@ -159,6 +160,7 @@ class User extends Base_model
         return (int) $this->db->lastInsertId();
     }
 
+    // [PEMWEB] Verifikasi hash modern dan migrasikan akun lama/algoritma usang setelah login sukses.
     public function verifyPassword(string $password): bool
     {
         $passwordInfo = password_get_info($this->storedPassword);
@@ -181,6 +183,7 @@ class User extends Base_model
         return true;
     }
 
+    // Hash password sebelum disimpan; field hash tetap privat dan tidak masuk data session.
     public function updatePassword(string $password): void
     {
         if ($this->id_user === null) {

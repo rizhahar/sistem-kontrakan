@@ -1,4 +1,5 @@
 <?php
+// [PEMWEB] Form bersama untuk menambah atau mengubah unit; mode menentukan nilai dan label.
 // View form unit disimpan di forms/ agar tidak tercampur dengan komponen navigasi.
 /** @var callable $e */
 /** @var string $csrfToken */

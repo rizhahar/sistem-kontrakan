@@ -3,6 +3,11 @@
 ## Sudah terhubung
 
 - Registrasi penyewa, login, session role, dan logout.
+- Beranda memuat unit berstatus `tersedia` dari `Model/Kontrakan.php`, termasuk harga, alamat, deskripsi, dan fasilitas. Foto kartu memakai aset lokal sesuai kode blok pada nama unit.
+- Beranda menampilkan denah Blok A, B, dan C dari aset lokal; denah dapat diperbesar melalui lightbox galeri.
+- Kartu unit beranda memakai carousel: maksimal tiga kartu terlihat di desktop, dua di tablet, dan satu di ponsel. Panah navigasi muncul jika jumlah unit melebihi jumlah yang terlihat; urutannya tetap berdasarkan nama unit dari database, bukan acak.
+- Halaman beranda memberi animasi masuk halus saat kartu terlihat dan bayangan header saat digulir. Animasi masuk menghormati preferensi `prefers-reduced-motion` dan tidak bergantung pada library eksternal.
+- Tombol `Ajukan sewa` di beranda mengarahkan penyewa yang sudah login langsung ke form dengan unit terpilih. Pengguna yang belum login diarahkan ke login; pendaftaran baru tersedia dari halaman login. ID unit disimpan sementara selama autentikasi agar setelah berhasil masuk penyewa kembali ke form unit tersebut.
 - Pemilik membuat/mengubah unit serta mengatur status tersedia/perbaikan.
 - Penyewa mengirim dan membatalkan pengajuan yang masih pending.
 - Pemilik menerima/menolak pengajuan. Saat disetujui, kontrak dan jadwal tagihan bulanan dibuat melalui `Model/Tagihan.php` dalam satu transaksi database; periode yang tidak penuh dihitung prorata.
@@ -50,22 +55,4 @@
 - Data lama yang mengisi dua kolom penerima pada satu baris dipisahkan saat salah satu penerima menandainya dibaca, sehingga status baca kedua akun tidak saling mengubah.
 - Notifikasi otomatis untuk pengajuan/keputusan pengakhiran sewa belum ditambahkan; notifikasi tersebut tidak termasuk cakupan yang diminta.
 
-## Belum punya aksi
 
-
-
-- Aksi pembuatan tagihan manual `Tagihancontroller::buat()` belum memiliki form di dashboard; tagihan bulanan tetap dibuat otomatis saat persetujuan pengajuan.
-
-- Pengubahan profil hanya mencakup nama, email, dan nomor telepon; ubah password dan hapus akun belum diaktifkan.
-
-Jangan salin modul clone mentah-mentah: sesuaikan skema database dan session aktif sebelum menghubungkannya ke halaman.
-
-## Catatan saat memakai sumber `model_REV`
-
-- Semua file PHP di clone lolos pemeriksaan sintaks, tetapi itu tidak menjamin query dan alurnya cocok.
-- DSN `Config/Koneksi.php` di clone salah; backend aktif memakai DSN yang sudah diperbaiki.
-- `Tagihan` clone memakai kolom `jumlah_terbayar` yang tidak ada di dump ini, serta status `belum bayar` yang berbeda dari `belum_bayar`.
-- `Notifikasi` clone memfilter `keterangan` dengan awalan `pemilik:`/`penyewa:` dan menggunakan status `sudah_dibaca`; pola itu tidak cocok dengan skema aktif. Model aktif memilih penerima melalui kolom ID pemilik/penyewa dan memakai status `belum_dibaca`/`dibaca`.
-- Controller transaksi clone memakai session lama yang datar dan me-require `Trait/Notifikasi.php`, file yang tidak ada di clone.
-
-Karena itu, modul berikutnya perlu disesuaikan dengan skema dan session backend aktif sebelum dipasang ke halaman.

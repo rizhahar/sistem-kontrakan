@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../Model/User.php';
 require_once __DIR__ . '/../Model/AuthTrait.php';
 
+/** [PEMWEB] Mengatur validasi registrasi, autentikasi, session, dan logout melalui model User. */
 class Authcontroller
 {
     use AuthTrait;
@@ -26,6 +27,7 @@ class Authcontroller
         return $this->user ??= new User($this->pdo);
     }
 
+    // [PEMWEB] Validasi input dan kebijakan password sebelum membuat akun penyewa melalui model.
     public function register(array $data): bool
     {
         $this->errors = [];
@@ -93,8 +95,16 @@ class Authcontroller
         if ($password === '' || $password !== $confirmation) {
             $errors[] = 'Password baru dan konfirmasi harus sama.';
         }
-        if (strlen($password) < 8 || preg_match('/\\s/u', $password)) {
-            $errors[] = 'Password minimal 8 karakter dan tidak boleh mengandung spasi.';
+        // [PEMWEB] Samakan validasi server dengan registrasi agar pola browser tidak bisa dilewati.
+        if (strlen($password) < 8
+            || strlen($password) > 255
+            || !preg_match('/[a-z]/', $password)
+            || !preg_match('/[A-Z]/', $password)
+            || !preg_match('/[0-9]/', $password)
+            || !preg_match('/[^A-Za-z0-9]/', $password)
+            || preg_match('/\\s/u', $password)
+        ) {
+            $errors[] = 'Password harus minimal 8 karakter, terdiri dari huruf besar-kecil, angka, simbol, dan tanpa spasi.';
         }
 
         if ($errors) {
@@ -110,6 +120,7 @@ class Authcontroller
         return ['errors' => [], 'message' => 'Password berhasil direset. Silakan login.'];
     }
 
+    // [PEMWEB] Verifikasi kredensial, batasi role yang diterima, lalu buat session baru.
     public function login(string $email, string $pw): bool
     {
         $this->errors = [];

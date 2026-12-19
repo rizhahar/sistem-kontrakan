@@ -1,12 +1,15 @@
 <?php
+// [PEMWEB] Endpoint POST pemilik untuk memperpanjang kontrak atau menyetujui/menolak pengakhiran.
 session_start();
 
+// [PEMWEB] Tolak metode selain POST untuk semua perubahan kontrak.
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Allow: POST');
     http_response_code(405);
     exit('Endpoint ini hanya menerima POST.');
 }
 
+// [PEMWEB] Wajibkan session pemilik yang terautentikasi.
 if (empty($_SESSION['user']['id_user'])) {
     header('Location: ../index.php?page=login');
     exit;
@@ -17,6 +20,7 @@ if (($_SESSION['user']['role'] ?? '') !== 'pemilik') {
     exit('Akses ditolak.');
 }
 
+// [PEMWEB] Lindungi aksi perubahan kontrak dengan pemeriksaan token CSRF.
 $sessionToken = $_SESSION['csrf_token'] ?? '';
 $postedToken = $_POST['csrf_token'] ?? '';
 if (!is_string($sessionToken) || !is_string($postedToken)
@@ -31,6 +35,7 @@ if (!is_string($action)) {
     $action = '';
 }
 
+// [PBO] Controller menangani aturan perpanjangan kontrak dan keputusan pengakhiran.
 try {
     require_once __DIR__ . '/../../Config/Koneksi.php';
     require_once __DIR__ . '/../../Controller/Sewacontroller.php';
@@ -67,6 +72,7 @@ try {
     $result = ['status' => false, 'pesan' => 'Aksi kontrak belum berhasil diproses. Silakan coba lagi.'];
 }
 
+// [PEMWEB] Simpan status aksi untuk ditampilkan setelah redirect ke daftar kontrak.
 $_SESSION['owner_application_flash'] = (string) ($result['pesan'] ?? 'Aksi kontrak belum berhasil diproses.');
 $_SESSION['owner_application_flash_type'] = !empty($result['status']) ? 'success' : 'error';
 header('Location: dashboard.php?tab=contracts');

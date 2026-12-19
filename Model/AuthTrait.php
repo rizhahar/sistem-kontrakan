@@ -1,5 +1,6 @@
 <?php
 
+/** [PBO][PEMWEB] Perilaku session dan pemeriksaan identitas/role yang dipakai ulang controller. */
 trait AuthTrait
 {
     // Pastikan session siap sebelum controller membaca identitas pengguna.
@@ -10,6 +11,7 @@ trait AuthTrait
         }
     }
 
+    // [PEMWEB] Ganti ID session setelah autentikasi untuk mencegah session fixation.
     protected function createSession(array $user): void
     {
         session_regenerate_id(true);

@@ -1,4 +1,5 @@
 <?php
+// [PEMWEB] Template pendaftaran penyewa memuat validasi, feedback, dan kontrol password.
 /** @var string $csrfToken */
 /** @var list<string> $errors */
 /** @var string $pesan */
@@ -39,6 +40,7 @@
                 <p class="message" role="status"><?= htmlspecialchars($pesan, ENT_QUOTES, 'UTF-8') ?></p>
             <?php endif; ?>
 
+            <!-- [PEMWEB] Data akun dikirim bersama token CSRF; auth.js memberi bantuan kecocokan password. -->
             <form id="registration-form" method="POST" action="index.php?page=registrasi">
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
                 <div class="form-group">

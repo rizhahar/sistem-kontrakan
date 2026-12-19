@@ -1,4 +1,5 @@
 <?php
+// [PEMWEB] Riwayat pengajuan menampilkan status permohonan dan aksi pembatalan yang masih pending.
 /** @var array<string, mixed> $tenantData Data pengajuan penyewa dari controller. */
 /** @var callable $e Fungsi escape dari template induk. */
 /** @var callable $money Formatter nominal dari template induk. */

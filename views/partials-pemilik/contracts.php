@@ -1,10 +1,12 @@
 <?php
+// [PEMWEB] Partial menampilkan kontrak, perpanjangan, serta keputusan pengakhiran sewa.
 /** @var array<string, mixed> $dashboardData Data kontrak dan pengakhiran dari controller. */
 /** @var callable $e Fungsi escape dari template induk. */
 /** @var callable $date Formatter tanggal dari template induk. */
 /** @var callable $money Formatter nominal dari template induk. */
 /** @var callable $statusClass Formatter status dari template induk. */
 /** @var string $csrfToken Token keamanan formulir. */
+/** @var array<string, mixed> $tabelFilter Konfigurasi filter dari dashboard pemilik. */
 ?>
 
 <section class="panel">
@@ -15,6 +17,14 @@
         </div>
         <span class="table-count"><?= count($dashboardData['contracts']) ?> kontrak</span>
     </div>
+
+    <?php
+    // [PEMWEB][DAA] Gunakan filter bersama dengan konfigurasi khusus kontrak.
+    $filterKey = 'contracts';
+    $filterTab = 'contracts';
+    $filterConfig = $tabelFilter['contracts'];
+    require __DIR__ . '/filter-form.php';
+    ?>
 
     <?php if (!$dashboardData['contracts']): ?>
         <div class="empty-state">

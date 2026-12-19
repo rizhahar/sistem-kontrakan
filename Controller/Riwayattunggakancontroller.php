@@ -4,6 +4,7 @@ require_once __DIR__ . '/../Model/Riwayat_tunggakan.php';
 require_once __DIR__ . '/../Model/Tagihan.php';
 require_once __DIR__ . '/../Model/AuthTrait.php';
 
+/** [PEMWEB] Menyediakan daftar tunggakan dan riwayat tindakannya sesuai role pemilik/penyewa. */
 class Riwayattunggakancontroller
 {
     use AuthTrait;
@@ -41,6 +42,7 @@ class Riwayattunggakancontroller
     }
 
     // Riwayat hanya dapat dilihat pemilik terkait atau penyewa pemilik tagihan.
+    // [PEMWEB] Periksa hubungan akun dengan tagihan sebelum membuka catatan tindakannya.
     public function riwayatTagihan(int $idTagihan): array
     {
         if (!$this->isLogin()) {

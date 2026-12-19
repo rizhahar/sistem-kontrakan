@@ -1,12 +1,15 @@
 <?php
+// [PEMWEB] Endpoint POST penyewa untuk mengirim pembayaran tagihan beserta bukti unggahan.
 session_start();
 
+// [PEMWEB] Pengajuan pembayaran hanya diproses dari form POST.
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Allow: POST');
     http_response_code(405);
     exit('Endpoint ini hanya menerima POST.');
 }
 
+// [PEMWEB] Pastikan pengguna yang membayar adalah penyewa yang sudah login.
 if (empty($_SESSION['user']['id_user'])) {
     header('Location: ../index.php?page=login');
     exit;
@@ -17,6 +20,7 @@ if (($_SESSION['user']['role'] ?? '') !== 'penyewa') {
     exit('Akses ditolak.');
 }
 
+// [PEMWEB] Validasi token CSRF sebelum membaca data pembayaran dan file unggahan.
 $sessionToken = $_SESSION['csrf_token'] ?? '';
 $postedToken = $_POST['csrf_token'] ?? '';
 if (!is_string($sessionToken) || !is_string($postedToken)
@@ -31,6 +35,7 @@ if (!is_string($action) || $action !== 'pay_bill') {
     $result = ['status' => false, 'pesan' => 'Aksi pembayaran tidak dikenal.'];
 } else {
     try {
+        // [PBO] Controller memvalidasi tagihan dan memproses data pembayaran beserta bukti.
         require_once __DIR__ . '/../../Config/Koneksi.php';
         require_once __DIR__ . '/../../Controller/Transaksicontroller.php';
 
@@ -48,6 +53,7 @@ if (!is_string($action) || $action !== 'pay_bill') {
                 ? $_POST['tanggal_bayar']
                 : '',
         ];
+        // [PEMWEB] Ambil metadata bukti dari request upload; validasi dan penyimpanan ditangani controller.
         $proof = is_array($_FILES['bukti'] ?? null) ? $_FILES['bukti'] : null;
         $result = $transactionController->bayar($billId, $paymentData, $proof);
     } catch (Throwable $error) {
@@ -56,6 +62,7 @@ if (!is_string($action) || $action !== 'pay_bill') {
     }
 }
 
+// [PEMWEB] Simpan hasil pembayaran di session lalu kembali ke tab tagihan.
 $_SESSION['payment_flash'] = (string) ($result['pesan'] ?? 'Pembayaran belum berhasil diproses.');
 $_SESSION['payment_flash_type'] = !empty($result['status']) ? 'success' : 'error';
 header('Location: dashboard.php?tab=payments');

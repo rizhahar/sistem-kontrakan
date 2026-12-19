@@ -1,4 +1,5 @@
 <?php
+// [PEMWEB] Kerangka portal penyewa memilih partial tab dan menyatukan navigasi serta feedback.
 /** @var array<string, string> $tabList */
 /** @var string $tab */
 /** @var callable $e */
@@ -110,6 +111,7 @@ $unreadNotificationCount = count(array_filter(
             require __DIR__ . '/components/dashboard/feedback/penyewa.php';
             ?>
 
+            <!-- [PEMWEB] Konten portal berubah sesuai tab yang diminta penyewa. -->
             <?php if ($tab === 'overview'): ?>
                 <?php require __DIR__ . '/partials-penyewa/overview.php'; ?>
             <?php elseif ($tab === 'units'): ?>

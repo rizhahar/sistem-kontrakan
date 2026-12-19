@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/Base_model.php';
 
+/** [PBO][PEMWEB] Model notifikasi per penerima dengan status baca dan deduplikasi referensi. */
 class Notifikasi extends Base_model
 {
     protected string $table = 'notifikasi';
@@ -74,6 +75,7 @@ class Notifikasi extends Base_model
     }
 
     // Tandai milik user yang benar; notifikasi lama dengan dua penerima dipisah saat dibaca.
+    // [PEMWEB] Kunci notifikasi; jika penerima bersama, pisahkan salinan agar status baca independen.
     public function tandaiDibaca(int $idNotifikasi, int $idUser, string $role): bool
     {
         $kolomId = $this->kolomPenerima($role);
@@ -148,6 +150,7 @@ class Notifikasi extends Base_model
         }
     }
 
+    // [PEMWEB] Whitelist nama kolom sebelum role dipakai sebagai bagian identifier query SQL.
     private function kolomPenerima(string $role): ?string
     {
         return match ($role) {

@@ -1,3 +1,4 @@
+// [PEMWEB] Mengatur sidebar responsif, akses keyboard, dan tampilan pilihan pembayaran.
 const dashboardShell = document.querySelector(".dashboard-shell");
 const dashboardSidebar = document.querySelector("#dashboard-sidebar");
 const sidebarToggle = document.querySelector("[data-sidebar-toggle]");
@@ -55,7 +56,7 @@ if (dashboardShell && dashboardSidebar && sidebarToggle && sidebarBackdrop) {
     renderSidebar();
 }
 
-// Tampilkan panel sesuai metode; bukti hanya wajib untuk pembayaran QRIS.
+// [PEMWEB] Panel mengikuti metode bayar; unggahan bukti diwajibkan hanya untuk QRIS.
 document.querySelectorAll("[data-payment-form]").forEach((form) => {
     const methodField = form.querySelector("[data-payment-method]");
     const qrisPanel = form.querySelector("[data-qris-panel]");
@@ -70,6 +71,7 @@ document.querySelectorAll("[data-payment-form]").forEach((form) => {
         return;
     }
 
+    // [PEMWEB] Pintasan mengisi nominal sebesar sisa tagihan yang dipilih.
     if (remainingButton && nominalField) {
         remainingButton.addEventListener("click", () => {
             nominalField.value = remainingButton.dataset.remaining || "";

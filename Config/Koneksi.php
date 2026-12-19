@@ -2,11 +2,12 @@
 
 require_once __DIR__ . '/env.php';
 
+/** [PBO][PEMWEB] Penyedia koneksi PDO bersama dengan konfigurasi aman untuk query database. */
 class database
 {
     private static ?PDO $connection = null;
 
-    // Gunakan satu koneksi PDO untuk seluruh request.
+    // [PBO] Simpan koneksi dalam properti statis agar pemanggil berbagi instance pada request ini.
     public function connect(): PDO
     {
         if (self::$connection === null) {

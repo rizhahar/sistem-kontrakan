@@ -1,5 +1,6 @@
 <?php
 
+/** [PEMWEB] Menangani tampilan, CSRF, submit login/registrasi, dan pengalihan berbasis role. */
 class AuthPageController
 {
     private const DASHBOARD_BY_ROLE = [
@@ -7,6 +8,7 @@ class AuthPageController
         'penyewa' => 'penyewa/dashboard.php',
     ];
 
+    // [PEMWEB] Validasi halaman, siapkan session/CSRF, proses POST, lalu render view yang sesuai.
     public function show(string $page): void
     {
         if (!in_array($page, ['login', 'registrasi'], true)) {
@@ -14,9 +16,15 @@ class AuthPageController
             exit('Halaman tidak ditemukan.');
         }
 
+        // Simpan unit dari CTA beranda agar pilihan tetap terbawa saat daftar atau login.
+        $requestedUnitId = filter_var($_GET['unit_id'] ?? false, FILTER_VALIDATE_INT);
+        if ($requestedUnitId !== false && $requestedUnitId > 0) {
+            $_SESSION['pending_application_unit_id'] = $requestedUnitId;
+        }
+
         $role = $_SESSION['user']['role'] ?? '';
         if (isset(self::DASHBOARD_BY_ROLE[$role])) {
-            header('Location: ' . self::DASHBOARD_BY_ROLE[$role]);
+            header('Location: ' . $this->dashboardUrlForRole($role));
             exit;
         }
 
@@ -56,6 +64,24 @@ class AuthPageController
         require __DIR__ . '/../views/registrasi.php';
     }
 
+    // Penyewa kembali ke form unit pilihan; role lain tetap menuju dashboard masing-masing.
+    private function dashboardUrlForRole(string $role): string
+    {
+        $dashboardUrl = self::DASHBOARD_BY_ROLE[$role];
+        $unitId = filter_var(
+            $_SESSION['pending_application_unit_id'] ?? false,
+            FILTER_VALIDATE_INT
+        );
+        unset($_SESSION['pending_application_unit_id']);
+
+        if ($role === 'penyewa' && $unitId !== false && $unitId > 0) {
+            return $dashboardUrl . '?tab=apply&unit_id=' . $unitId;
+        }
+
+        return $dashboardUrl;
+    }
+
+    // [PEMWEB] Hubungkan form dengan Authcontroller; pesan aman ditampilkan, detail error dicatat di log.
     private function handlePost(string $page, array &$errors): void
     {
         try {
@@ -77,7 +103,7 @@ class AuthPageController
 
                 $role = $auth->currentUser()['role'] ?? '';
                 if (isset(self::DASHBOARD_BY_ROLE[$role])) {
-                    header('Location: ' . self::DASHBOARD_BY_ROLE[$role]);
+                    header('Location: ' . $this->dashboardUrlForRole($role));
                     exit;
                 }
 
@@ -88,6 +114,7 @@ class AuthPageController
             $berhasil = $auth->register($_POST);
             $errors = $auth->getErrors();
             if ($berhasil) {
+                // ID unit tetap di session sampai pengguna menyelesaikan login.
                 $_SESSION['auth_success_message'] = 'Registrasi berhasil. Silakan login.';
                 header('Location: index.php?page=login');
                 exit;

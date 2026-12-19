@@ -1,11 +1,11 @@
 <?php
+// [PEMWEB] Template portal publik untuk pengenalan kontrakan, galeri, denah, dan daftar unit.
 /** @var string $userName */
 /** @var string|null $dashboardUrl */
+/** @var string $userRole */
+/** @var bool $unitLoadError */
 /** @var Closure $e */
-
 /** @var array $units */
-
-/** @var string $unitOwnerName */
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -26,6 +26,7 @@
             </a>
             <div class="portal-links">
                 <a href="#blok">Foto kontrakan</a>
+                <a href="#denah">Denah</a>
                 <a href="#cara-sewa">Cara sewa</a>
                 <a href="#informasi">Daftar unit</a>
             </div>
@@ -42,6 +43,7 @@
     </header>
 
     <main>
+        <!-- [PEMWEB] Hero memperkenalkan portal dan memberi pintasan sesuai status login. -->
         <section class="portal-hero">
             <div class="container hero-layout">
                 <div class="hero-copy">
@@ -86,6 +88,7 @@
             </div>
         </section>
 
+        <!-- [PEMWEB] Galeri area bersama dan denah memakai pemicu lightbox dari portal.js. -->
         <section class="block-preview-section" id="blok">
             <div class="container">
                 <div class="section-heading">
@@ -149,6 +152,41 @@
             </div>
         </section>
 
+        <!-- Denah per blok dapat diperbesar melalui lightbox yang sama dengan galeri foto. -->
+        <section class="floorplan-section" id="denah">
+            <div class="container">
+                <div class="section-heading">
+                    <span class="section-kicker">DENAH KONTRAKAN</span>
+                    <h2>Lihat tata letak setiap blok</h2>
+                    <p>Pilih denah Blok A, B, atau C untuk melihat posisi unit dan pembagian ruangnya.</p>
+                </div>
+                <div class="floorplan-grid">
+                    <figure class="floorplan-card">
+                        <button class="photo-zoom-button floorplan-zoom-button" type="button" data-photo-zoom aria-label="Perbesar denah Blok A">
+                            <img class="floorplan-image" src="assets/img/Denah%20KontrakanKu_A.jpg" alt="Denah kontrakan Blok A, unit KTR-A001 sampai KTR-A005" loading="lazy" decoding="async">
+                            <span class="photo-zoom-hint" aria-hidden="true">⌕ Perbesar denah</span>
+                        </button>
+                        <figcaption><strong>Blok A</strong><span>5 unit kontrakan</span></figcaption>
+                    </figure>
+                    <figure class="floorplan-card">
+                        <button class="photo-zoom-button floorplan-zoom-button" type="button" data-photo-zoom aria-label="Perbesar denah Blok B">
+                            <img class="floorplan-image" src="assets/img/Denah%20KontrakanKu_B.jpg" alt="Denah kontrakan Blok B, unit KTR-B001 sampai KTR-B005" loading="lazy" decoding="async">
+                            <span class="photo-zoom-hint" aria-hidden="true">⌕ Perbesar denah</span>
+                        </button>
+                        <figcaption><strong>Blok B</strong><span>5 unit kontrakan</span></figcaption>
+                    </figure>
+                    <figure class="floorplan-card">
+                        <button class="photo-zoom-button floorplan-zoom-button" type="button" data-photo-zoom aria-label="Perbesar denah Blok C">
+                            <img class="floorplan-image" src="assets/img/Denah%20KontrakanKu_C.jpg" alt="Denah kontrakan Blok C, unit KTR-C001 sampai KTR-C003" loading="lazy" decoding="async">
+                            <span class="photo-zoom-hint" aria-hidden="true">⌕ Perbesar denah</span>
+                        </button>
+                        <figcaption><strong>Blok C</strong><span>3 unit kontrakan</span></figcaption>
+                    </figure>
+                </div>
+            </div>
+        </section>
+
+        <!-- [PEMWEB] Panduan merangkum urutan pendaftaran, pemilihan unit, dan pengajuan. -->
         <section class="rental-guide-section" id="cara-sewa">
             <div class="container">
                 <div class="section-heading">
@@ -176,18 +214,32 @@
             </div>
         </section>
 
+        <!-- [PEMWEB] Daftar unit menampilkan data publik dan CTA sesuai peran pengguna. -->
         <section class="feature-section rental-info-section" id="informasi">
             <div class="container">
                 <div class="section-heading">
                     <span class="section-kicker">DAFTAR UNIT</span>
-                    <h2>Beberapa contoh unit <?= $e($unitOwnerName) ?></h2>
-                    <p>Lihat contoh nama unit, harga, alamat, deskripsi, dan fasilitas kontrakan.</p>
+                    <h2>Unit kontrakan yang tersedia</h2>
+                    <p>Lihat harga, alamat, deskripsi, dan fasilitas unit yang bisa diajukan.</p>
                 </div>
 
-                <?php if (!$units): ?>
-                    <p class="public-unit-empty" role="status">Contoh unit belum diatur.</p>
+                <?php if ($unitLoadError): ?>
+                    <p class="public-unit-empty" role="status">Informasi unit belum dapat dimuat. Silakan coba lagi nanti.</p>
+                <?php elseif (!$units): ?>
+                    <p class="public-unit-empty" role="status">Belum ada unit yang tersedia saat ini.</p>
                 <?php else: ?>
-                    <div class="public-unit-grid">
+                    <!-- Carousel menampilkan maksimal tiga kartu sekaligus agar daftar tetap ringkas. -->
+                    <div class="public-unit-carousel" data-unit-carousel>
+                        <div class="public-unit-carousel-header">
+                            <span class="public-unit-count"><?= count($units) ?> unit tersedia</span>
+                            <?php if (count($units) > 1): ?>
+                                <div class="public-unit-carousel-controls" data-unit-carousel-controls aria-label="Navigasi unit" hidden>
+                                    <button class="unit-carousel-button" type="button" data-unit-carousel-prev aria-label="Lihat unit sebelumnya" aria-controls="public-unit-carousel-track" disabled>←</button>
+                                    <button class="unit-carousel-button" type="button" data-unit-carousel-next aria-label="Lihat unit berikutnya" aria-controls="public-unit-carousel-track">→</button>
+                                </div>
+                            <?php endif; ?>
+                        </div>
+                        <div class="public-unit-grid" id="public-unit-carousel-track" data-unit-carousel-track tabindex="0" aria-label="Daftar unit tersedia">
                         <?php foreach ($units as $unit): ?>
                             <article class="public-unit-card">
                                 <div class="public-unit-cover">
@@ -198,7 +250,8 @@
                                         loading="lazy"
                                         decoding="async"
                                     >
-                                    <span class="public-unit-status is-unavailable">Contoh unit</span>
+                                    <!-- Status kartu mengikuti data unit yang tersedia dari database. -->
+                                    <span class="public-unit-status is-available"><?= $e(ucfirst((string) ($unit['status_unit'] ?? 'tersedia'))) ?></span>
                                     <span class="public-unit-block-label"><?= $e($unit['blok']) ?></span>
                                 </div>
                                 <div class="public-unit-content">
@@ -217,10 +270,20 @@
                                         <strong>Fasilitas</strong>
                                         <p><?= $e(($unit['fasilitas'] ?? '') ?: 'Informasi fasilitas belum tersedia.') ?></p>
                                     </div>
-
+                                    <!-- Tautan meneruskan ID unit agar pengguna kembali ke pilihan yang sama setelah autentikasi. -->
+                                    <div class="public-unit-actions">
+                                        <?php if ($userRole === 'penyewa'): ?>
+                                            <a class="button button-primary button-small" href="penyewa/dashboard.php?tab=apply&amp;unit_id=<?= (int) $unit['id_kontrakan'] ?>">Ajukan sewa</a>
+                                        <?php elseif ($userRole === ''): ?>
+                                            <a class="button button-primary button-small" href="index.php?page=login&amp;unit_id=<?= (int) $unit['id_kontrakan'] ?>">Ajukan sewa</a>
+                                        <?php else: ?>
+                                            <span class="public-unit-owner-note">Pengajuan hanya tersedia untuk akun penyewa.</span>
+                                        <?php endif; ?>
+                                    </div>
                                 </div>
                             </article>
                         <?php endforeach; ?>
+                        </div>
                     </div>
                 <?php endif; ?>
 

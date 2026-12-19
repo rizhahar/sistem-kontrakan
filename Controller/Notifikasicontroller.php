@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../Model/Notifikasi.php';
 require_once __DIR__ . '/../Model/AuthTrait.php';
 
+/** [PEMWEB] Menyajikan dan memperbarui notifikasi milik akun berdasarkan session dan role. */
 class Notifikasicontroller
 {
     use AuthTrait;
@@ -16,6 +17,7 @@ class Notifikasicontroller
     }
 
     // Hanya ambil notifikasi milik akun yang sedang login.
+    // [PEMWEB] Kirim identitas session dan role ke model agar hasil tetap terikat ke penerima.
     public function index(): array
     {
         if (!$this->isLogin()) {

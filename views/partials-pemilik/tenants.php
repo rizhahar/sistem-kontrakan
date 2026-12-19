@@ -1,7 +1,9 @@
 <?php
-/** @var array<string, mixed> $dashboardData Data penyewa yang disiapkan controller dashboard. */
+// [PEMWEB] Tabel ini memperlihatkan kontak penyewa dan status kontrak unit mereka.
+/** @var array<string, mixed> $dashboardData Data penyewa yang disiapkan controller. */
 /** @var callable $e Fungsi escape dari template induk. */
 /** @var callable $statusClass Formatter status dari template induk. */
+/** @var array<string, mixed> $tabelFilter Konfigurasi filter dari dashboard pemilik. */
 ?>
 
 <section class="panel">
@@ -12,6 +14,14 @@
         </div>
         <span class="table-count"><?= count($dashboardData['tenants']) ?> penyewa</span>
     </div>
+
+    <?php
+    // [PEMWEB][DAA] Gunakan filter bersama dengan konfigurasi khusus data penyewa.
+    $filterKey = 'tenants';
+    $filterTab = 'tenants';
+    $filterConfig = $tabelFilter['tenants'];
+    require __DIR__ . '/filter-form.php';
+    ?>
 
     <?php if (!$dashboardData['tenants']): ?>
         <div class="empty-state">

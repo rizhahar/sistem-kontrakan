@@ -1,4 +1,5 @@
 <?php
+// [PEMWEB] Template login menampilkan feedback, form kredensial, dan tautan akun.
 /** @var string $csrfToken */
 /** @var bool $isLocalDevelopment */
 /** @var list<string> $errors */
@@ -40,6 +41,7 @@
                 <p class="message" role="status"><?= htmlspecialchars($pesan, ENT_QUOTES, 'UTF-8') ?></p>
             <?php endif; ?>
 
+            <!-- [PEMWEB] Form mengirim email, password, dan token CSRF untuk autentikasi. -->
             <form method="POST" action="index.php?page=login">
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
                 <div class="form-group">

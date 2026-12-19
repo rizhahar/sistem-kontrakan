@@ -1,3 +1,4 @@
+/* [PEMWEB] Aturan dasar dashboard, termasuk perilaku elemen yang disembunyikan. */
 * {
     box-sizing: border-box;
 }
@@ -40,6 +41,7 @@ button:disabled {
     min-height: 100vh;
 }
 
+/* [PEMWEB] Navigasi samping dan badge membedakan tab aktif serta aktivitas baru. */
 .sidebar {
     position: fixed;
     z-index: 20;
@@ -201,6 +203,7 @@ button:disabled {
     font-weight: 800;
 }
 
+/* [PEMWEB] Area utama dan topbar mengikuti status buka/tutup sidebar. */
 .dashboard-main {
     min-height: 100vh;
     margin-left: 252px;
@@ -438,6 +441,7 @@ button:disabled {
     border: 1px solid #cfebdb;
 }
 
+/* [PEMWEB] Form dan ringkasan checkout menjaga field pembayaran tetap terkelompok. */
 .application-form {
     display: grid;
     gap: 12px;
@@ -864,6 +868,7 @@ button:disabled {
     font-size: 32px;
 }
 
+/* [PEMWEB] Kartu statistik, panel, tabel, dan status membentuk konten dashboard. */
 .stat-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1312,6 +1317,7 @@ td small {
     line-height: 1.55;
 }
 
+/* [PEMWEB] State kosong dan daftar ringkas memberi umpan balik saat data belum ada. */
 .empty-state {
     min-height: 160px;
     display: flex;
@@ -1506,6 +1512,7 @@ td small {
     margin-top: 15px;
 }
 
+/* [PEMWEB] Galeri blok dan kartu unit mengatur ringkasan inventaris pemilik/penyewa. */
 .section-toolbar {
     align-items: center;
     margin-bottom: 17px;
@@ -1889,6 +1896,70 @@ td small {
     box-shadow: 0 0 0 3px #1686dd16;
 }
 
+/* [PEMWEB][DAA] Tata letak form pencarian dan filter untuk hasil dashboard. */
+.filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding: 14px;
+    background: #fff;
+    border: 1px solid #e0e7ef;
+    border-radius: 12px;
+}
+
+.filter-field {
+    display: grid;
+    gap: 5px;
+    min-width: 132px;
+}
+
+.filter-field.filter-keyword {
+    flex: 1 1 240px;
+}
+
+.filter-field label {
+    font-size: 10px;
+    font-weight: 650;
+    color: #6b7c93;
+}
+
+.filter-bar input,
+.filter-bar select {
+    min-width: 0;
+    padding: 9px 11px;
+    color: #41556e;
+    background: #fff;
+    border: 1px solid #e0e7ef;
+    border-radius: 9px;
+    outline: none;
+    font-size: 11px;
+}
+
+.filter-bar input:focus,
+.filter-bar select:focus {
+    border-color: #75b9ea;
+    box-shadow: 0 0 0 3px #1686dd16;
+}
+
+.filter-actions {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.filter-result {
+    margin: 0 0 16px;
+    font-size: 11px;
+    color: #6b7c93;
+}
+
+.filter-bar-table {
+    margin: 0 0 14px;
+    padding: 10px 12px;
+}
+
 .sr-only {
     position: absolute;
     width: 1px;
@@ -1988,6 +2059,7 @@ td small {
     font-size: 9px;
 }
 
+/* [PEMWEB] Breakpoint berikut merapikan grid, sidebar, dan form pada layar kecil. */
 @media (max-width: 1180px) {
     .page-content {
         padding-right: 27px;
@@ -2328,6 +2400,19 @@ td small {
 
     .search-form input {
         min-height: 38px;
+    }
+
+    .filter-bar {
+        align-items: stretch;
+    }
+
+    .filter-field,
+    .filter-field.filter-keyword {
+        flex: 1 1 100%;
+    }
+
+    .filter-actions {
+        margin-left: 0;
     }
 
     .application-fields,

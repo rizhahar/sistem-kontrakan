@@ -1,5 +1,5 @@
 <?php
-// 1. Batasi halaman form hanya untuk pemilik yang sudah login.
+// [PEMWEB] Halaman GET/POST untuk form tambah dan edit unit, khusus pemilik terautentikasi.
 session_start();
 
 if (empty($_SESSION['user'])) {
@@ -15,7 +15,7 @@ if (empty($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
-// 2. Siapkan controller dan tentukan mode tambah atau edit.
+// [PEMWEB][PBO] 2. Siapkan controller dan tentukan mode tambah atau edit dari GET.
 require_once __DIR__ . '/../../Config/Koneksi.php';
 $pdo = (new database())->connect();
 require_once __DIR__ . '/../../Controller/Kontrakancontroller.php';
@@ -26,7 +26,7 @@ if (!in_array($mode, ['add', 'edit'], true)) {
     exit('Halaman unit tidak ditemukan.');
 }
 
-// 3. Isi form dengan data unit yang dimiliki pemilik saat mode edit.
+// [PBO] 3. Saat edit, cari unit milik pemilik dan isi data awal form.
 $unit = [
     'unit_id' => '',
     'nama_unit' => '',
@@ -62,7 +62,7 @@ if ($mode === 'edit') {
     ];
 }
 
-// 4. Validasi token dan simpan form melalui controller.
+// [PEMWEB][PBO] 4. Pada POST, validasi CSRF lalu serahkan tambah/perubahan ke controller.
 $formError = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $postedToken = $_POST['csrf_token'] ?? '';
@@ -85,7 +85,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $saved = false;
         }
 
-        // Setelah berhasil, kembali ke daftar unit dengan pesan hasil.
+        // [PEMWEB] Setelah berhasil, simpan pesan flash dan redirect ke daftar unit.
         if ($saved) {
             $_SESSION['owner_unit_flash'] = $mode === 'add'
                 ? 'Unit berhasil ditambahkan dan ditampilkan kepada penyewa.'
@@ -99,7 +99,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// 5. Siapkan helper escaping lalu tampilkan view form dari folder khusus formulir.
+// [PEMWEB] 5. Escape nilai form dan render view tambah/edit unit.
 $e = static fn($value): string => htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
 $csrfToken = $e($_SESSION['csrf_token']);
 require __DIR__ . '/../../views/forms/unit-form.php';

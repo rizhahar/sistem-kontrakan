@@ -1,7 +1,9 @@
 <?php
 
+/** [PEMWEB] Menyiapkan data beranda publik dan identitas session untuk diteruskan ke view. */
 class HomeController
 {
+    // [PEMWEB] Muat unit tersedia dari model; kegagalan database tidak menggagalkan render beranda.
     public function show(): void
     {
         $dashboardByRole = [
@@ -9,38 +11,40 @@ class HomeController
             'penyewa' => 'penyewa/dashboard.php',
         ];
         $role = (string) ($_SESSION['user']['role'] ?? '');
-        $userName = (string) ($_SESSION['user']['nama'] ?? '');
         $dashboardUrl = $dashboardByRole[$role] ?? null;
-        $unitOwnerName = 'Pak Rasum';
-        $units = [
-            [
-                'nama_unit' => 'Kontrakan Pak Rasum B1',
-                'blok' => 'Blok B',
-                'foto' => 'assets/img/Unit%20Blok%20B.jpeg',
-                'alamat' => 'Jl. Galuh Mas Raya No. 45, Telukjambe Timur, Karawang',
-                'harga_sewa' => 850000,
-                'deskrip' => 'Contoh kamar nyaman untuk satu atau dua orang dengan akses ke area bersama.',
-                'fasilitas' => 'Listrik, air, lemari, dan kamar mandi bersama',
-            ],
-            [
-                'nama_unit' => 'Kontrakan Pak Rasum A1',
-                'blok' => 'Blok A',
-                'foto' => 'assets/img/Unit%20Blok%20A.jpeg',
-                'alamat' => 'Jl. Galuh Mas Raya No. 45, Telukjambe Timur, Karawang',
-                'harga_sewa' => 1000000,
-                'deskrip' => 'Contoh kamar dengan ruang lebih lega dan kamar mandi di dalam.',
-                'fasilitas' => 'Kamar mandi dalam, listrik, air, dan lemari',
-            ],
-            [
-                'nama_unit' => 'Kontrakan Pak Rasum C1',
-                'blok' => 'Blok C',
-                'foto' => 'assets/img/Unit%20Blok%20C.jpeg',
-                'alamat' => 'Jl. Galuh Mas Raya No. 45, Telukjambe Timur, Karawang',
-                'harga_sewa' => 1200000,
-                'deskrip' => 'Contoh unit dengan area tidur yang lebih luas dan akses ke dapur bersama.',
-                'fasilitas' => 'Listrik, air, lemari, dapur bersama, dan area parkir',
-            ],
+        $userName = (string) ($_SESSION['user']['nama'] ?? '');
+        $userRole = $role;
+        $units = [];
+        $unitLoadError = false;
+        $blockPhotos = [
+            'A' => 'assets/img/Unit%20Blok%20A.jpeg',
+            'B' => 'assets/img/Unit%20Blok%20B.jpeg',
+            'C' => 'assets/img/Unit%20Blok%20C.jpeg',
         ];
+
+        // Beranda hanya memuat unit tersedia agar daftar berisi pilihan yang bisa diajukan.
+        try {
+            require_once __DIR__ . '/../Model/Kontrakan.php';
+            $units = (new Kontrakan())->getByStatus('tersedia');
+
+            foreach ($units as &$unit) {
+                // Kode blok di nama unit dipakai untuk memilih foto lokal yang sesuai.
+                $hasBlockCode = preg_match(
+                    '/([A-C])\s*\d+\s*$/i',
+                    (string) ($unit['nama_unit'] ?? ''),
+                    $matches
+                ) === 1;
+                $blockCode = $hasBlockCode ? strtoupper($matches[1]) : 'A';
+                $unit['blok'] = $hasBlockCode ? 'Blok ' . $blockCode : 'Area kontrakan';
+                $unit['foto'] = $blockPhotos[$blockCode];
+            }
+            unset($unit);
+        } catch (Throwable $error) {
+            // Halaman depan tetap dirender meski daftar unit gagal dimuat.
+            error_log($error->getMessage());
+            $units = [];
+            $unitLoadError = true;
+        }
         $e = static function ($value): string {
             return htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
         };

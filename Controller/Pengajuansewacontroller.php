@@ -4,6 +4,7 @@ require_once __DIR__ . '/../Model/Pengajuan_sewa.php';
 require_once __DIR__ . '/../Model/Kontrakan.php';
 require_once __DIR__ . '/../Model/AuthTrait.php';
 
+/** [PEMWEB] Mengatur pengajuan sewa dari penyewa sampai keputusan pemilik melalui model. */
 class Pengajuansewacontroller
 {
     use AuthTrait;
@@ -49,6 +50,7 @@ class Pengajuansewacontroller
         ];
     }
 
+    // [PEMWEB] Validasi role, unit, tanggal, durasi, dan pengajuan aktif sebelum menyimpan permintaan.
     public function bPengajuan(array $data): array
     {
         if (!$this->hasRole('penyewa')) {
@@ -99,6 +101,7 @@ class Pengajuansewacontroller
             : ['status' => false, 'pesan' => 'Pengajuan belum berhasil disimpan. Silakan coba lagi.'];
     }
 
+    // [PEMWEB] Model memproses persetujuan atomik beserta pembuatan kontrak dan jadwal tagihan.
     public function setujui(int $idPengajuan): array
     {
         if (!$this->hasRole('pemilik')) {

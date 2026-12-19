@@ -1,3 +1,4 @@
+/* [PEMWEB] Fondasi layout kartu autentikasi dan panel pengenalan akun. */
 * {
     box-sizing: border-box;
 }
@@ -131,6 +132,7 @@ body {
     font-size: 14px;
 }
 
+/* [PEMWEB] Gaya label, input, dan fokus mendukung pengisian form yang terbaca. */
 .form-group {
     margin-bottom: 16px;
 }
@@ -166,6 +168,7 @@ body {
     color: #a0aaba;
 }
 
+/* [PEMWEB] Ruang kontrol mata serta pesan kecocokan password dari auth.js. */
 .password-field {
     position: relative;
 }
@@ -220,6 +223,7 @@ body {
     color: #c43d3d;
 }
 
+/* [PEMWEB] Feedback validasi dan tombol utama dibedakan dari isi form. */
 .message {
     margin: 0 0 16px;
     padding: 11px 13px;
@@ -265,6 +269,7 @@ body {
     text-decoration: underline;
 }
 
+/* [PEMWEB] Pada layar sempit, panel meregang vertikal dan menyederhanakan branding. */
 @media (max-width: 700px) {
     body {
         padding: 18px 12px;

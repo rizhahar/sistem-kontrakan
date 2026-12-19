@@ -1,4 +1,5 @@
 <?php
+// [PEMWEB] Profil penyewa memuat formulir perubahan data akun dan penghapusan akun terkonfirmasi.
 /** @var string $initial Inisial nama untuk avatar profil. */
 /** @var string $userName Nama akun yang sedang masuk. */
 /** @var string $profileMessage Pesan hasil pembaruan profil. */

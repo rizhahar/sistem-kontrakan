@@ -1,3 +1,4 @@
+/* [PEMWEB] Gaya dasar untuk navigasi, konten, dan komponen halaman beranda. */
 * {
     box-sizing: border-box;
 }
@@ -224,6 +225,7 @@ input {
     line-height: 1.75;
 }
 
+/* [PEMWEB][DAA] Form pencarian disusun sebagai input dan tombol dalam satu bidang. */
 .search-form {
     max-width: 590px;
     display: flex;
@@ -290,6 +292,7 @@ input {
     font-weight: 800;
 }
 
+/* [PEMWEB] Ilustrasi hero menumpuk bentuk rumah, orbit, dan label dekoratif. */
 .hero-art {
     position: relative;
     min-height: 360px;
@@ -566,6 +569,7 @@ input {
     font-weight: 850;
 }
 
+/* [PEMWEB] Grid kartu menata status, rincian fasilitas, harga, dan CTA unit. */
 .property-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -915,6 +919,7 @@ input {
     font-size: 10px;
 }
 
+/* [PEMWEB] Breakpoint menata ulang hero dan kartu agar nyaman di tablet/ponsel. */
 @media (max-width: 900px) {
     .nav-links {
         gap: 17px;

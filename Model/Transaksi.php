@@ -4,6 +4,7 @@
 require_once __DIR__ . '/Base_model.php';
 require_once __DIR__ . '/Notifikasi.php';
 
+/** [PBO][PEMWEB] Model alur pembayaran, alokasi tagihan, dan verifikasi transaksi. */
 class Transaksi extends Base_model
 {
     protected string $table = 'transaksi';
@@ -113,11 +114,11 @@ class Transaksi extends Base_model
             $stmt = $this->db->prepare(
                 'SELECT t.total_tagihan, t.status_tagihan, s.id_user_penyewa,
                         k.id_user_pemilik, k.nama_unit
-                 FROM tagihan t
-                 JOIN sewa s ON s.id_kontrak_sewa = t.id_kontrak_sewa
-                 JOIN kontrakan k ON k.id_kontrakan = s.id_kontrakan
-                 WHERE t.id_tagihan = :bill_id AND s.id_user_penyewa = :tenant_id
-                 FOR UPDATE'
+                FROM tagihan t
+                JOIN sewa s ON s.id_kontrak_sewa = t.id_kontrak_sewa
+                JOIN kontrakan k ON k.id_kontrakan = s.id_kontrakan
+                WHERE t.id_tagihan = :bill_id AND s.id_user_penyewa = :tenant_id
+                FOR UPDATE'
             );
             $stmt->execute([
                 'bill_id' => $idTagihan,
@@ -155,8 +156,8 @@ class Transaksi extends Base_model
             $stmt = $this->db->prepare(
                 "INSERT INTO transaksi
                     (id_user_penyewa, id_user_pemilik, tanggal_bayar, nominal,
-                     metode_pembayaran, bukti_pembayaran, status_transaksi)
-                 VALUES (:tenant_id, :owner_id, :paid_date, :amount, :method, :proof, 'menunggu_verifikasi')"
+                    metode_pembayaran, bukti_pembayaran, status_transaksi)
+                VALUES (:tenant_id, :owner_id, :paid_date, :amount, :method, :proof, 'menunggu_verifikasi')"
             );
             $stmt->execute([
                 'tenant_id' => (int) $data['id_user_penyewa'],
@@ -170,7 +171,7 @@ class Transaksi extends Base_model
 
             $stmt = $this->db->prepare(
                 'INSERT INTO alokasi_pembayaran (id_tagihan, id_transaksi, nominal_alokasi)
-                 VALUES (:bill_id, :transaction_id, :amount)'
+                VALUES (:bill_id, :transaction_id, :amount)'
             );
             $stmt->execute([
                 'bill_id' => $idTagihan,

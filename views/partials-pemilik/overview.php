@@ -1,4 +1,5 @@
 <?php
+// [PEMWEB] Ringkasan pemilik menyajikan statistik, pengajuan terbaru, dan ketersediaan unit.
 /** @var callable $e Disediakan oleh template dashboard pemilik. */
 /** @var array<string, mixed> $dashboardData Data dashboard yang disiapkan controller. */
 /** @var callable $money Formatter nominal dari template induk. */

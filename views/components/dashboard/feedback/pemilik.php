@@ -1,4 +1,5 @@
 <?php
+// [PEMWEB] Partial ini merender error pemuatan dan pesan aksi yang relevan dengan tab pemilik.
 /** @var bool $loadError */
 /** @var string $applicationMessage */
 /** @var string $applicationMessageType */

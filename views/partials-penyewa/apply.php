@@ -1,4 +1,5 @@
 <?php
+// [PEMWEB] Form pengajuan sewa memilih unit tersedia dan mengirim rencana masa sewa.
 /** @var bool $hasActiveContract Penanda penyewa sudah memiliki kontrak aktif. */
 /** @var array<string, mixed> $tenantData Data unit tersedia dari controller. */
 /** @var string $csrfToken Token keamanan formulir. */

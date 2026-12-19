@@ -1,4 +1,5 @@
 <?php
+// [PEMWEB] Topbar menampilkan tombol sidebar responsif dan identitas akun pemilik.
 /** @var callable $e */
 /** @var string $initial */
 /** @var string $userName */

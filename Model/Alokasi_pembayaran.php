@@ -3,6 +3,7 @@
 
 require_once __DIR__ . '/Base_model.php';
 
+/** [PBO][PEMWEB] Model akses alokasi pembayaran dan agregat transaksi yang sudah diverifikasi. */
 class AlokasiPembayaran extends Base_model
 {
     protected string $table = 'alokasi_pembayaran';
@@ -45,6 +46,7 @@ class AlokasiPembayaran extends Base_model
 
 
     // Menghitung hanya pembayaran yang sudah diverifikasi pemilik.
+    // [PEMWEB] Hanya alokasi dari transaksi terverifikasi mengurangi sisa tagihan.
     public function getTotalTerbayarTagihan(int $id): float
     {
         $stmt = $this->db->prepare(

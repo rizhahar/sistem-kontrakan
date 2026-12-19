@@ -1,4 +1,5 @@
 <?php
+// [PEMWEB] Sidebar merender menu portal penyewa, badge notifikasi, beranda, dan aksi keluar.
 /** @var array<string, string> $tabList */
 /** @var string $tab */
 /** @var callable $e */

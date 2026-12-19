@@ -1,3 +1,4 @@
+/* [PEMWEB] Gaya global portal publik mengatur fondasi halaman dan lebar konten. */
 * {
     box-sizing: border-box;
 }
@@ -26,6 +27,7 @@ button, input { font: inherit; }
     margin: 0 auto;
 }
 
+/* [PEMWEB] Header navigasi tetap terlihat saat pengguna berpindah bagian portal. */
 .portal-header {
     position: sticky;
     z-index: 10;
@@ -134,6 +136,7 @@ button, input { font: inherit; }
     font-size: 11px;
 }
 
+/* [PEMWEB] Hero menggabungkan pengenalan kontrakan, aksi akun, dan visual utama. */
 .portal-hero {
     position: relative;
     overflow: hidden;
@@ -432,6 +435,7 @@ button, input { font: inherit; }
     background: #e8f7ef;
 }
 
+/* [PEMWEB] Galeri foto memakai tombol zoom dan dialog lightbox untuk melihat gambar. */
 .block-preview-section {
     padding: 62px 0;
     background: #fff;
@@ -613,6 +617,7 @@ dialog.photo-lightbox::backdrop {
 
 .photo-lightbox-close:hover { background: #eaf4ff; }
 
+/* [PEMWEB] Kartu unit, panduan sewa, dan informasi lokasi memakai grid konten publik. */
 .feature-section { padding: 77px 0 83px; }
 
 .rental-info-section { background: #f7f9fc; }
@@ -1252,4 +1257,224 @@ dialog.photo-lightbox::backdrop {
     .hero-photo-caption strong { font-size: 14px; }
     .public-unit-cover { height: 190px; }
     .public-unit-content { padding: 18px; }
+}
+
+/* [PEMWEB] Carousel menjaga daftar unit ringkas dan menyediakan navigasi geser. */
+/* Keep the unit list compact and expose the remaining cards through arrows. */
+.public-unit-carousel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 14px;
+}
+
+.public-unit-count {
+    color: #70786f;
+    font-size: 11px;
+    font-weight: 650;
+}
+
+.public-unit-carousel-controls {
+    display: flex;
+    gap: 8px;
+}
+
+.public-unit-carousel-controls[hidden] {
+    display: none;
+}
+
+.unit-carousel-button {
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    color: #244b3b;
+    background: #fffefb;
+    border: 1px solid #d5dfd4;
+    border-radius: 50%;
+    cursor: pointer;
+    font: inherit;
+    font-size: 18px;
+    transition: background 150ms ease, transform 150ms ease, opacity 150ms ease;
+}
+
+.unit-carousel-button:not(:disabled):hover {
+    transform: translateY(-1px);
+    background: #e9efe6;
+}
+
+.unit-carousel-button:disabled {
+    cursor: not-allowed;
+    opacity: .42;
+}
+
+.public-unit-grid {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: calc(33.333333% - 12px);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+}
+
+.public-unit-grid::-webkit-scrollbar {
+    display: none;
+}
+
+.public-unit-card {
+    scroll-snap-align: start;
+}
+
+@media (max-width: 900px) {
+    .public-unit-grid {
+        grid-auto-columns: calc(50% - 9px);
+    }
+}
+
+@media (max-width: 680px) {
+    .public-unit-grid {
+        grid-template-columns: none;
+        grid-auto-columns: 100%;
+        gap: 13px;
+    }
+}
+
+/* [PEMWEB] Scroll memberi bayangan header dan reveal kartu tanpa mengabaikan reduced motion. */
+/* Small scroll feedback adds depth while keeping the sticky header unobtrusive. */
+.portal-header {
+    transition: box-shadow 180ms ease;
+}
+
+.portal-header.is-scrolled {
+    box-shadow: 0 10px 26px #244b3b12;
+}
+
+/* Reveal only after JavaScript confirms the browser supports the interaction. */
+html.has-scroll-reveal [data-scroll-reveal] {
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity 460ms ease, transform 460ms ease;
+}
+
+html.has-scroll-reveal [data-scroll-reveal].is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+html.has-scroll-reveal .public-unit-card[data-scroll-reveal].is-visible:hover {
+    transform: translateY(-4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .portal-header,
+    html.has-scroll-reveal [data-scroll-reveal] {
+        transition: none;
+    }
+}
+
+/* [PEMWEB] Denah dijaga utuh dan responsif agar tata letak ruang tetap terbaca. */
+.floorplan-section {
+    padding: 72px 0;
+    background: #f5f3ea;
+    border-top: 1px solid #e6e2d7;
+    border-bottom: 1px solid #e6e2d7;
+}
+
+.floorplan-section .section-heading {
+    margin-bottom: 28px;
+}
+
+.floorplan-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 18px;
+}
+
+.floorplan-card {
+    min-width: 0;
+    overflow: hidden;
+    margin: 0;
+    background: #fffefb;
+    border: 1px solid #e6e2d7;
+    border-radius: 17px;
+    box-shadow: 0 8px 24px #273d2b0b;
+}
+
+.floorplan-zoom-button {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: 330px;
+    display: grid;
+    place-items: center;
+    padding: 14px;
+    background: #f5f3ea;
+    border: 0;
+    cursor: zoom-in;
+}
+
+.floorplan-zoom-button:focus-visible {
+    outline-color: #426c58;
+    outline-offset: -6px;
+}
+
+.floorplan-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transition: transform 220ms ease;
+}
+
+.floorplan-zoom-button:hover .floorplan-image {
+    transform: scale(1.025);
+}
+
+.floorplan-card figcaption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 14px 16px;
+    color: #29382f;
+    border-top: 1px solid #e6e2d7;
+}
+
+.floorplan-card figcaption strong {
+    font-size: 13px;
+}
+
+.floorplan-card figcaption span {
+    color: #70786f;
+    font-size: 10px;
+}
+
+#denah {
+    scroll-margin-top: 92px;
+}
+
+@media (max-width: 900px) {
+    .floorplan-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 680px) {
+    .floorplan-section {
+        padding: 50px 0;
+    }
+
+    .floorplan-grid {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .floorplan-zoom-button {
+        height: 320px;
+    }
 }
