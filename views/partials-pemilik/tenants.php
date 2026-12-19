@@ -13,6 +13,13 @@
         <span class="table-count"><?= count($dashboardData['tenants']) ?> penyewa</span>
     </div>
 
+    <?php
+    $filterKey = 'tenants';
+    $filterTab = 'tenants';
+    $filterConfig = $tabelFilter['tenants'];
+    require __DIR__ . '/filter-form.php';
+    ?>
+
     <?php if (!$dashboardData['tenants']): ?>
         <div class="empty-state">
             <span>♙</span>

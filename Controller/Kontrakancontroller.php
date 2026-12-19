@@ -26,6 +26,63 @@ class Kontrakancontroller
         return $this->kontrakan->getByPemilik($this->currentUserId());
     }
 
+    // [DAA] Validasi input: whitelist status/urutan sebelum masuk ke algoritma.
+    public function normalizeFilter(array $query): array
+    {
+        $keyword = trim((string) ($query['keyword'] ?? ''));
+        if (strlen($keyword) > 100) {
+            $keyword = substr($keyword, 0, 100);
+        }
+
+        $status = (string) ($query['status'] ?? '');
+        if (!in_array($status, ['tersedia', 'disewa', 'perbaikan'], true)) {
+            $status = '';
+        }
+
+        $min = $this->normalizeHarga($query['harga_min'] ?? '');
+        $max = $this->normalizeHarga($query['harga_max'] ?? '');
+        if ($min !== null && $max !== null && $min > $max) {
+            [$min, $max] = [$max, $min];
+        }
+
+        $urutan = (string) ($query['urutan'] ?? 'terbaru');
+        if (!in_array($urutan, ['terbaru', 'nama_asc', 'nama_desc', 'harga_asc', 'harga_desc'], true)) {
+            $urutan = 'terbaru';
+        }
+
+        return [
+            'keyword' => $keyword,
+            'status' => $status,
+            'harga_min' => $min,
+            'harga_max' => $max,
+            'urutan' => $urutan,
+        ];
+    }
+
+    // [DAA] Nyambung ke Model/Kontrakan::cari(); role membatasi ruang pencarian.
+    public function cari(array $filter): array
+    {
+        if (!$this->hasRole('pemilik') && !$this->hasRole('penyewa')) {
+            return [];
+        }
+
+        if ($this->hasRole('pemilik')) {
+            $filter['pemilik_id'] = $this->currentUserId();
+        }
+
+        return $this->kontrakan->cari($filter);
+    }
+
+    private function normalizeHarga(mixed $value): ?float
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        $harga = filter_var($value, FILTER_VALIDATE_FLOAT);
+
+        return $harga !== false && $harga >= 0 ? (float) $harga : null;
+    }
+
     // Buat unit baru dengan status awal tersedia.
     public function create(array $data): bool
     {

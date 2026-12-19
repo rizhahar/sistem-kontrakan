@@ -8,6 +8,12 @@ Struktur proyek dibuat sederhana tanpa folder induk frontend/backend:
 - `Model/` berisi akses data.
 - `Config/` mengatur koneksi dan konfigurasi database.
 
+## Fitur pencarian unit (materi DAA)
+
+Salinan ini menambahkan pencarian dan pengurutan unit kontrakan untuk pemilik dan penyewa.
+Form ada di halaman dashboard tab unit; alur lengkap, kompleksitas, dan bukti kebenaran ada di `DAA_SEARCH.md`.
+Index pendukung ada di `Config/indexes_dda.sql`, benchmark di `tools/benchmark_search.php`.
+
 ## Alur utama
 
 - Login/registrasi: `public/index.php` → `Controller/AuthPageController.php` → `Controller/Authcontroller.php` → `Model/User.php`.

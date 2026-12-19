@@ -42,6 +42,13 @@
         </div>
     </div>
 
+    <?php
+    $filterKey = 'bills';
+    $filterTab = 'finance';
+    $filterConfig = $tabelFilter['bills'];
+    require __DIR__ . '/filter-form.php';
+    ?>
+
     <?php if (!$dashboardData['bills']): ?>
         <div class="empty-state">
             <span>Rp</span>
@@ -129,6 +136,13 @@
         </div>
     </div>
 
+    <?php
+    $filterKey = 'overdue_history';
+    $filterTab = 'finance';
+    $filterConfig = $tabelFilter['overdue_history'];
+    require __DIR__ . '/filter-form.php';
+    ?>
+
     <?php if (!$dashboardData['overdue_history']): ?>
         <div class="empty-state">
             <span>✓</span>
@@ -176,6 +190,13 @@
             <p>Transaksi yang dicatat oleh penyewa.</p>
         </div>
     </div>
+
+    <?php
+    $filterKey = 'transactions';
+    $filterTab = 'finance';
+    $filterConfig = $tabelFilter['transactions'];
+    require __DIR__ . '/filter-form.php';
+    ?>
 
     <?php if (!$dashboardData['transactions']): ?>
         <div class="empty-state">

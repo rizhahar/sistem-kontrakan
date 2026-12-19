@@ -16,6 +16,13 @@
         <span class="table-count"><?= count($dashboardData['contracts']) ?> kontrak</span>
     </div>
 
+    <?php
+    $filterKey = 'contracts';
+    $filterTab = 'contracts';
+    $filterConfig = $tabelFilter['contracts'];
+    require __DIR__ . '/filter-form.php';
+    ?>
+
     <?php if (!$dashboardData['contracts']): ?>
         <div class="empty-state">
             <span>▤</span>

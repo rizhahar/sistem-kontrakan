@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/Base_model.php';
+require_once __DIR__ . '/AlgoritmaSort.php';
 
 class Kontrakan extends Base_model
 {
@@ -78,6 +79,64 @@ class Kontrakan extends Base_model
         $query->execute(['min' => $min, 'max' => $max]);
 
         return $query->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    // [DAA] TAHAP 1 — Filter di database (query WHERE dinamis), data diambil mentah.
+    // [DAA] ANALISIS: O(n) filter + O(n log n) worst-case; ruang O(log n).
+    public function cari(array $filter): array
+    {
+        $where = [];
+        $params = [];
+
+        $keyword = trim((string) ($filter['keyword'] ?? ''));
+        if ($keyword !== '') {
+            // Escape %, _, dan \ agar input pengguna tidak berubah menjadi pola LIKE bebas.
+            $pola = '%' . addcslashes($keyword, '%_\\') . '%';
+            // Native prepare tidak boleh memakai satu named parameter berkali-kali.
+            $where[] = '(nama_unit LIKE :keyword_nama OR alamat LIKE :keyword_alamat'
+                . ' OR deskrip LIKE :keyword_deskrip OR fasilitas LIKE :keyword_fasilitas)';
+            $params['keyword_nama'] = $pola;
+            $params['keyword_alamat'] = $pola;
+            $params['keyword_deskrip'] = $pola;
+            $params['keyword_fasilitas'] = $pola;
+        }
+
+        $status = (string) ($filter['status'] ?? '');
+        if (in_array($status, ['tersedia', 'disewa', 'perbaikan'], true)) {
+            $where[] = 'status_unit = :status';
+            $params['status'] = $status;
+        }
+
+        $min = $filter['harga_min'] ?? null;
+        $max = $filter['harga_max'] ?? null;
+        if (is_numeric($min) && (float) $min >= 0) {
+            $where[] = 'harga_sewa >= :harga_min';
+            $params['harga_min'] = (float) $min;
+        }
+        if (is_numeric($max) && (float) $max >= 0) {
+            $where[] = 'harga_sewa <= :harga_max';
+            $params['harga_max'] = (float) $max;
+        }
+
+        $pemilikId = (int) ($filter['pemilik_id'] ?? 0);
+        if ($pemilikId > 0) {
+            $where[] = 'id_user_pemilik = :owner_id';
+            $params['owner_id'] = $pemilikId;
+        }
+
+        $sql = 'SELECT id_kontrakan, id_user_pemilik, nama_unit, alamat, deskrip,
+                       harga_sewa, fasilitas, status_unit
+                FROM kontrakan';
+        if ($where !== []) {
+            $sql .= ' WHERE ' . implode(' AND ', $where);
+        }
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+
+        $baris = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        // [DAA] TAHAP 2 — Nyambung ke AlgoritmaSort::urut() (Introsort) di PHP.
+        return AlgoritmaSort::urut($baris, (string) ($filter['urutan'] ?? 'terbaru'));
     }
 
     // Cegah status unit yang sudah disewa diubah manual dari dashboard.

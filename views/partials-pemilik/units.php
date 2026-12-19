@@ -4,6 +4,7 @@
 /** @var callable $money Formatter nominal dari template induk. */
 /** @var callable $statusClass Formatter status dari template induk. */
 /** @var string $csrfToken Token keamanan formulir. */
+/** @var array<string, mixed> $unitFilter Filter pencarian dari controller. */
 ?>
                 <div class="section-toolbar">
                     <div>
@@ -12,6 +13,44 @@
                     </div>
                     <a class="button button-primary" href="unit-form.php?mode=add">+ Tambah unit</a>
                 </div>
+
+                <form class="filter-bar" method="get" action="">
+                    <input type="hidden" name="tab" value="units">
+                    <div class="filter-field filter-keyword">
+                        <label for="owner-keyword">Cari unit</label>
+                        <input id="owner-keyword" type="search" name="keyword" placeholder="Nama, alamat, atau fasilitas" value="<?= $e($unitFilter['keyword']) ?>">
+                    </div>
+                    <div class="filter-field">
+                        <label for="owner-status">Status</label>
+                        <select id="owner-status" name="status">
+                            <option value="">Semua status</option>
+                            <?php foreach (['tersedia' => 'Tersedia', 'disewa' => 'Disewa', 'perbaikan' => 'Perbaikan'] as $value => $label): ?>
+                                <option value="<?= $e($value) ?>" <?= $unitFilter['status'] === $value ? 'selected' : '' ?>><?= $e($label) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="filter-field">
+                        <label for="owner-min">Harga min</label>
+                        <input id="owner-min" type="number" min="0" step="10000" name="harga_min" placeholder="0" value="<?= $e($unitFilter['harga_min'] ?? '') ?>">
+                    </div>
+                    <div class="filter-field">
+                        <label for="owner-max">Harga maks</label>
+                        <input id="owner-max" type="number" min="0" step="10000" name="harga_max" placeholder="Tanpa batas" value="<?= $e($unitFilter['harga_max'] ?? '') ?>">
+                    </div>
+                    <div class="filter-field">
+                        <label for="owner-urutan">Urutkan</label>
+                        <select id="owner-urutan" name="urutan">
+                            <?php foreach (['terbaru' => 'Terbaru', 'nama_asc' => 'Nama A–Z', 'nama_desc' => 'Nama Z–A', 'harga_asc' => 'Harga rendah dulu', 'harga_desc' => 'Harga tinggi dulu'] as $value => $label): ?>
+                                <option value="<?= $e($value) ?>" <?= $unitFilter['urutan'] === $value ? 'selected' : '' ?>><?= $e($label) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="filter-actions">
+                        <button class="button button-primary" type="submit">Cari</button>
+                        <a class="button button-outline" href="?tab=units">Reset</a>
+                    </div>
+                </form>
+                <p class="filter-result">Menampilkan <?= count($dashboardData['units']) ?> unit<?= $unitFilter['keyword'] !== '' ? ' untuk "' . $e($unitFilter['keyword']) . '"' : '' ?>.</p>
 
                 <section class="block-gallery" aria-labelledby="block-gallery-title">
                     <div class="block-gallery-heading">

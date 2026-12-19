@@ -23,6 +23,7 @@ require_once __DIR__ . '/../../Config/Koneksi.php';
 $pdo = (new database())->connect();
 require_once __DIR__ . '/../../Controller/Pengajuansewacontroller.php';
 require_once __DIR__ . '/../../Controller/Kontrakancontroller.php';
+require_once __DIR__ . '/../../Model/AlgoritmaFilter.php';
 require_once __DIR__ . '/../../Controller/Sewacontroller.php';
 require_once __DIR__ . '/../../Controller/Notifikasicontroller.php';
 require_once __DIR__ . '/../../Controller/Usercontroller.php';
@@ -52,6 +53,93 @@ $tabList = [
     'notifications' => 'Notifikasi',
     'profile' => 'Profil',
 ];
+// [DAA] Whitelist kolom/urutan — sumber opsi untuk form dan pembatas algoritma.
+$tabelFilter = [
+    'applications' => [
+        'kolom_cari' => ['nama_penyewa', 'email', 'no_hp', 'nama_unit'],
+        'status_kolom' => 'status_pengajuan',
+        'status_opsi' => ['menunggu', 'disetujui', 'ditolak'],
+        'status_label' => ['menunggu' => 'Menunggu', 'disetujui' => 'Disetujui', 'ditolak' => 'Ditolak'],
+        'id' => 'id_pengajuan',
+        'urutan' => [
+            'terbaru' => ['field' => 'id_pengajuan', 'arah' => 'desc', 'label' => 'Terbaru'],
+            'nama' => ['field' => 'nama_penyewa', 'arah' => 'asc', 'label' => 'Nama penyewa'],
+            'unit' => ['field' => 'nama_unit', 'arah' => 'asc', 'label' => 'Nama unit'],
+            'status' => ['field' => 'status_pengajuan', 'arah' => 'asc', 'label' => 'Status'],
+        ],
+    ],
+    'tenants' => [
+        'kolom_cari' => ['nama', 'email', 'no_hp', 'nama_unit'],
+        'status_kolom' => 'status_kontrak',
+        'status_opsi' => ['aktif', 'pengajuan_berhenti', 'selesai'],
+        'status_label' => ['aktif' => 'Aktif', 'pengajuan_berhenti' => 'Pengajuan berhenti', 'selesai' => 'Selesai'],
+        'id' => 'id_user',
+        'urutan' => [
+            'terbaru' => ['field' => 'id_user', 'arah' => 'desc', 'label' => 'Terbaru'],
+            'nama' => ['field' => 'nama', 'arah' => 'asc', 'label' => 'Nama penyewa'],
+            'unit' => ['field' => 'nama_unit', 'arah' => 'asc', 'label' => 'Nama unit'],
+            'status' => ['field' => 'status_kontrak', 'arah' => 'asc', 'label' => 'Status'],
+        ],
+    ],
+    'contracts' => [
+        'kolom_cari' => ['nama_penyewa', 'nama_unit', 'status_kontrak', 'jadwal_tagihan'],
+        'status_kolom' => 'status_kontrak',
+        'status_opsi' => ['aktif', 'pengajuan_berhenti', 'selesai'],
+        'status_label' => ['aktif' => 'Aktif', 'pengajuan_berhenti' => 'Pengajuan berhenti', 'selesai' => 'Selesai'],
+        'id' => 'id_kontrak_sewa',
+        'urutan' => [
+            'terbaru' => ['field' => 'id_kontrak_sewa', 'arah' => 'desc', 'label' => 'Terbaru'],
+            'nama' => ['field' => 'nama_penyewa', 'arah' => 'asc', 'label' => 'Nama penyewa'],
+            'unit' => ['field' => 'nama_unit', 'arah' => 'asc', 'label' => 'Nama unit'],
+            'mulai' => ['field' => 'tanggal_mulai', 'arah' => 'desc', 'label' => 'Mulai sewa'],
+            'harga' => ['field' => 'harga_sewa', 'arah' => 'desc', 'label' => 'Harga tertinggi'],
+            'status' => ['field' => 'status_kontrak', 'arah' => 'asc', 'label' => 'Status'],
+        ],
+    ],
+    'bills' => [
+        'kolom_cari' => ['nama_penyewa', 'nama_unit', 'status_tagihan'],
+        'status_kolom' => 'status_tagihan',
+        'status_opsi' => ['belum_bayar', 'menunggak', 'lunas'],
+        'status_label' => ['belum_bayar' => 'Belum bayar', 'menunggak' => 'Menunggak', 'lunas' => 'Lunas'],
+        'id' => 'id_tagihan',
+        'urutan' => [
+            'terbaru' => ['field' => 'id_tagihan', 'arah' => 'desc', 'label' => 'Terbaru'],
+            'jatuh_tempo' => ['field' => 'tanggal_jatuh_tempo', 'arah' => 'desc', 'label' => 'Jatuh tempo'],
+            'nama' => ['field' => 'nama_penyewa', 'arah' => 'asc', 'label' => 'Nama penyewa'],
+            'jumlah' => ['field' => 'total_tagihan', 'arah' => 'desc', 'label' => 'Jumlah tertinggi'],
+            'status' => ['field' => 'status_tagihan', 'arah' => 'asc', 'label' => 'Status'],
+        ],
+    ],
+    'overdue_history' => [
+        'kolom_cari' => ['nama_penyewa', 'nama_unit', 'jenis_tindakan', 'catatan'],
+        'status_kolom' => 'status_tagihan',
+        'status_opsi' => ['belum_bayar', 'menunggak', 'lunas'],
+        'status_label' => ['belum_bayar' => 'Belum bayar', 'menunggak' => 'Menunggak', 'lunas' => 'Lunas'],
+        'id' => 'id_tunggakan',
+        'urutan' => [
+            'terbaru' => ['field' => 'id_tunggakan', 'arah' => 'desc', 'label' => 'Terbaru'],
+            'tanggal' => ['field' => 'tanggal_tindakan', 'arah' => 'desc', 'label' => 'Tanggal tindakan'],
+            'nama' => ['field' => 'nama_penyewa', 'arah' => 'asc', 'label' => 'Nama penyewa'],
+            'unit' => ['field' => 'nama_unit', 'arah' => 'asc', 'label' => 'Nama unit'],
+            'status' => ['field' => 'status_tagihan', 'arah' => 'asc', 'label' => 'Status'],
+        ],
+    ],
+    'transactions' => [
+        'kolom_cari' => ['nama_penyewa', 'metode_pembayaran', 'status_transaksi'],
+        'status_kolom' => 'status_transaksi',
+        'status_opsi' => ['menunggu_verifikasi', 'terverifikasi', 'ditolak'],
+        'status_label' => ['menunggu_verifikasi' => 'Menunggu verifikasi', 'terverifikasi' => 'Terverifikasi', 'ditolak' => 'Ditolak'],
+        'id' => 'id_transaksi',
+        'urutan' => [
+            'terbaru' => ['field' => 'id_transaksi', 'arah' => 'desc', 'label' => 'Terbaru'],
+            'tanggal' => ['field' => 'tanggal_bayar', 'arah' => 'desc', 'label' => 'Tanggal bayar'],
+            'nama' => ['field' => 'nama_penyewa', 'arah' => 'asc', 'label' => 'Nama penyewa'],
+            'nominal' => ['field' => 'nominal', 'arah' => 'desc', 'label' => 'Nominal tertinggi'],
+            'status' => ['field' => 'status_transaksi', 'arah' => 'asc', 'label' => 'Status'],
+        ],
+    ],
+];
+
 // Pilih tab dari URL. Jika tab tidak dikenal, tampilkan ringkasan.
 $tab = (string) ($_GET['tab'] ?? 'overview');
 if (!isset($tabList[$tab])) {
@@ -94,6 +182,11 @@ $dashboardData = [
     'stats' => ['units' => 0, 'available' => 0, 'pending' => 0, 'outstanding' => 0],
 ];
 $loadError = false;
+$unitFilter = ['keyword' => '', 'status' => '', 'harga_min' => null, 'harga_max' => null, 'urutan' => 'terbaru'];
+$filterState = [];
+foreach ($tabelFilter as $kunci => $konfigurasi) {
+    $filterState[$kunci] = AlgoritmaFilter::normalisasi($_GET, $konfigurasi, $kunci);
+}
 
 try {
     // Dua helper ini menjalankan query dengan parameter agar input tidak ditempel langsung ke SQL.
@@ -141,8 +234,9 @@ try {
         $ownerParam
     );
 
-    // Daftar unit yang benar-benar dimiliki oleh akun ini.
-    $dashboardData['units'] = $unitController->index();
+    // [DAA] Jalur unit: dashboard → controller → model → Introsort.
+    $unitFilter = $unitController->normalizeFilter($_GET);
+    $dashboardData['units'] = $unitController->cari($unitFilter);
     // Pengajuan sewa yang masuk untuk unit milik akun ini.
     $dashboardData['applications'] = $applicationController->indexPemilik();
     // Penyewa yang sudah memiliki kontrak pada unit milik akun ini.
@@ -182,6 +276,15 @@ try {
          ORDER BY t.id_transaksi DESC',
         $ownerParam
     );
+    // [DAA] Jalur tabel lain: dashboard → AlgoritmaFilter → Introsort.
+    foreach ($tabelFilter as $kunci => $konfigurasi) {
+        $dashboardData[$kunci] = AlgoritmaFilter::terapkan(
+            $dashboardData[$kunci],
+            $konfigurasi,
+            $filterState[$kunci]
+        );
+    }
+
     // Controller membatasi daftar notifikasi ke pemilik yang sedang login.
     $dashboardData['notifications'] = $notificationController->index();
 } catch (PDOException $exception) {

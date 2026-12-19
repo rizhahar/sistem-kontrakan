@@ -1889,6 +1889,69 @@ td small {
     box-shadow: 0 0 0 3px #1686dd16;
 }
 
+.filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding: 14px;
+    background: #fff;
+    border: 1px solid #e0e7ef;
+    border-radius: 12px;
+}
+
+.filter-field {
+    display: grid;
+    gap: 5px;
+    min-width: 132px;
+}
+
+.filter-field.filter-keyword {
+    flex: 1 1 240px;
+}
+
+.filter-field label {
+    font-size: 10px;
+    font-weight: 650;
+    color: #6b7c93;
+}
+
+.filter-bar input,
+.filter-bar select {
+    min-width: 0;
+    padding: 9px 11px;
+    color: #41556e;
+    background: #fff;
+    border: 1px solid #e0e7ef;
+    border-radius: 9px;
+    outline: none;
+    font-size: 11px;
+}
+
+.filter-bar input:focus,
+.filter-bar select:focus {
+    border-color: #75b9ea;
+    box-shadow: 0 0 0 3px #1686dd16;
+}
+
+.filter-actions {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+}
+
+.filter-result {
+    margin: 0 0 16px;
+    font-size: 11px;
+    color: #6b7c93;
+}
+
+.filter-bar-table {
+    margin: 0 0 14px;
+    padding: 10px 12px;
+}
+
 .sr-only {
     position: absolute;
     width: 1px;
@@ -2328,6 +2391,19 @@ td small {
 
     .search-form input {
         min-height: 38px;
+    }
+
+    .filter-bar {
+        align-items: stretch;
+    }
+
+    .filter-field,
+    .filter-field.filter-keyword {
+        flex: 1 1 100%;
+    }
+
+    .filter-actions {
+        margin-left: 0;
     }
 
     .application-fields,

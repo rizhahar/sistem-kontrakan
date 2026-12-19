@@ -17,6 +17,13 @@
         </span>
     </div>
 
+    <?php
+    $filterKey = 'applications';
+    $filterTab = 'applications';
+    $filterConfig = $tabelFilter['applications'];
+    require __DIR__ . '/filter-form.php';
+    ?>
+
     <?php if (!$dashboardData['applications']): ?>
         <div class="empty-state">
             <span>✉</span>

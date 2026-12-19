@@ -22,6 +22,7 @@ if (empty($_SESSION['csrf_token'])) {
 require_once __DIR__ . '/../../Config/Koneksi.php';
 $pdo = (new database())->connect();
 require_once __DIR__ . '/../../Controller/Pengajuansewacontroller.php';
+require_once __DIR__ . '/../../Controller/Kontrakancontroller.php';
 require_once __DIR__ . '/../../Controller/Sewacontroller.php';
 require_once __DIR__ . '/../../Controller/Notifikasicontroller.php';
 require_once __DIR__ . '/../../Controller/Usercontroller.php';
@@ -30,6 +31,7 @@ require_once __DIR__ . '/../../Controller/Tagihancontroller.php';
 require_once __DIR__ . '/../../Controller/Riwayattunggakancontroller.php';
 require_once __DIR__ . '/../../Controller/Pengakhiransewacontroller.php';
 $applicationController = new Pengajuansewacontroller($pdo);
+$unitController = new Kontrakancontroller($pdo);
 $leaseController = new Sewacontroller($pdo);
 $terminationController = new Pengakhiransewacontroller($pdo);
 $notificationController = new Notifikasicontroller($pdo);
@@ -76,6 +78,7 @@ $tenantData = [
 ];
 $loadError = false;
 $hasActiveContract = false;
+$unitFilter = ['keyword' => '', 'status' => '', 'harga_min' => null, 'harga_max' => null, 'urutan' => 'terbaru'];
 $savedApplicationFormValues = $_SESSION['application_form_values'] ?? [];
 unset($_SESSION['application_form_values']);
 $formValues = [
@@ -107,15 +110,9 @@ try {
     };
     $tenantParam = ['tenant_id' => $userId];
 
-    // Tampilkan unit-unit yang dikelola pada kontrakan ini.
-    $tenantData['units'] = $fetchAll(
-        $pdo,
-        'SELECT id_kontrakan, nama_unit, alamat, deskrip,
-                harga_sewa, fasilitas, status_unit
-         FROM kontrakan
-         ORDER BY id_kontrakan DESC',
-        []
-    );
+    // [DAA] Jalur unit penyewa: dashboard → controller → model → Introsort.
+    $unitFilter = $unitController->normalizeFilter($_GET);
+    $tenantData['units'] = $unitController->cari($unitFilter);
 
     // Ambil hak pengajuan, kontrak aktif, dan unit tersedia melalui backend.
     $applicationFormData = $applicationController->formData();
