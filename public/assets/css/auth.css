@@ -1,0 +1,304 @@
+/* [PEMWEB] Fondasi layout kartu autentikasi dan panel pengenalan akun. */
+* {
+    box-sizing: border-box;
+}
+
+:root {
+    font-family: Arial, Helvetica, sans-serif;
+    color: #172033;
+    background: #f4f7fb;
+}
+
+body {
+    min-height: 100vh;
+    margin: 0;
+    display: grid;
+    place-items: center;
+    padding: 32px 18px;
+    background:
+        radial-gradient(circle at 12% 15%, #dceeff 0, transparent 28%),
+        radial-gradient(circle at 90% 85%, #dce8ff 0, transparent 30%),
+        #f4f7fb;
+}
+
+.auth-card {
+    width: min(960px, 100%);
+    display: grid;
+    grid-template-columns: 0.9fr 1.1fr;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid #e7edf5;
+    border-radius: 24px;
+    box-shadow: 0 24px 70px #17365d1a;
+}
+
+.brand-panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 650px;
+    overflow: hidden;
+    padding: 42px;
+    color: #fff;
+    background: linear-gradient(145deg, #087bd5, #1557bd);
+}
+
+.brand-panel::before,
+.brand-panel::after {
+    position: absolute;
+    content: "";
+    border: 1px solid #ffffff25;
+    border-radius: 50%;
+}
+
+.brand-panel::before {
+    width: 330px;
+    height: 330px;
+    right: -145px;
+    top: 110px;
+}
+
+.brand-panel::after {
+    width: 230px;
+    height: 230px;
+    right: -95px;
+    top: 160px;
+}
+
+.brand-name,
+.brand-copy,
+.brand-foot {
+    position: relative;
+    z-index: 1;
+}
+
+.brand-name {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 1.3px;
+}
+
+.brand-copy {
+    max-width: 340px;
+}
+
+.eyebrow {
+    margin: 0 0 14px;
+    color: #c6e5ff;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+}
+
+.brand-copy h1 {
+    margin: 0;
+    font-size: clamp(30px, 4vw, 43px);
+    line-height: 1.12;
+    letter-spacing: -1.5px;
+}
+
+.brand-copy p:last-child {
+    max-width: 300px;
+    margin-top: 18px;
+    color: #e0f0ff;
+    font-size: 15px;
+    line-height: 1.7;
+}
+
+.brand-foot {
+    margin-bottom: 0;
+    color: #d8edff;
+    font-size: 13px;
+}
+
+.form-panel {
+    padding: 44px clamp(28px, 6vw, 64px);
+}
+
+.form-heading {
+    margin-bottom: 26px;
+}
+
+.form-heading h2 {
+    margin: 0 0 8px;
+    font-size: 28px;
+    letter-spacing: -0.7px;
+}
+
+.form-heading p {
+    margin: 0;
+    color: #718096;
+    font-size: 14px;
+}
+
+/* [PEMWEB] Gaya label, input, dan fokus mendukung pengisian form yang terbaca. */
+.form-group {
+    margin-bottom: 16px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    color: #344054;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.form-group input {
+    width: 100%;
+    height: 46px;
+    padding: 0 14px;
+    border: 1px solid #d8e0eb;
+    border-radius: 10px;
+    outline: none;
+    background: #fbfcfe;
+    color: #172033;
+    font: inherit;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.form-group input:focus {
+    border-color: #1685df;
+    box-shadow: 0 0 0 4px #1685df1a;
+    background: #fff;
+}
+
+.form-group input::placeholder {
+    color: #a0aaba;
+}
+
+/* [PEMWEB] Ruang kontrol mata serta pesan kecocokan password dari auth.js. */
+.password-field {
+    position: relative;
+}
+
+.password-field input {
+    padding-right: 48px;
+}
+
+.password-toggle {
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    display: grid;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    transform: translateY(-50%);
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #718096;
+    cursor: pointer;
+}
+
+.password-toggle:hover {
+    background: #edf5fc;
+    color: #087bd5;
+}
+
+.password-toggle svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.password-feedback {
+    display: block;
+    min-height: 17px;
+    margin-top: 6px;
+    font-size: 12px;
+}
+
+.password-feedback.match {
+    color: #16804a;
+}
+
+.password-feedback.no-match {
+    color: #c43d3d;
+}
+
+/* [PEMWEB] Feedback validasi dan tombol utama dibedakan dari isi form. */
+.message {
+    margin: 0 0 16px;
+    padding: 11px 13px;
+    border-radius: 9px;
+    background: #fff4e5;
+    color: #8a4b08;
+    font-size: 13px;
+}
+
+.submit-button {
+    width: 100%;
+    height: 48px;
+    margin-top: 4px;
+    border: 0;
+    border-radius: 10px;
+    background: #1384df;
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.2s;
+}
+
+.submit-button:hover {
+    transform: translateY(-1px);
+    background: #096fc2;
+}
+
+.form-footer {
+    margin: 22px 0 0;
+    color: #718096;
+    text-align: center;
+    font-size: 14px;
+}
+
+.form-footer a {
+    color: #087bd5;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.form-footer a:hover {
+    text-decoration: underline;
+}
+
+/* [PEMWEB] Pada layar sempit, panel meregang vertikal dan menyederhanakan branding. */
+@media (max-width: 700px) {
+    body {
+        padding: 18px 12px;
+    }
+
+    .auth-card {
+        max-width: 480px;
+        grid-template-columns: 1fr;
+    }
+
+    .brand-panel {
+        min-height: 210px;
+        padding: 26px;
+    }
+
+    .brand-copy {
+        margin-top: 28px;
+    }
+
+    .brand-copy h1 {
+        font-size: 30px;
+    }
+
+    .brand-copy p:last-child,
+    .brand-foot {
+        display: none;
+    }
+
+    .form-panel {
+        padding: 32px 26px;
+    }
+}

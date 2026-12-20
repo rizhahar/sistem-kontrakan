@@ -1,187 +1,175 @@
 <?php
 
 require_once __DIR__ . '/../Model/Kontrakan.php';
-require_once __DIR__ . '/../Trait/AuthTrait.php';
+require_once __DIR__ . '/../Model/AuthTrait.php';
 
+/** [PBO][PEMWEB] Controller mengatur akses unit melalui model Kontrakan dan session role. */
 class Kontrakancontroller
 {
     use AuthTrait;
 
     private Kontrakan $kontrakan;
 
-    public function __construct()
+    // [PBO] Inject PDO agar controller dan model memakai koneksi request yang sama.
+    public function __construct(?PDO $pdo = null)
     {
         $this->startSession();
-        $this->kontrakan = new Kontrakan;
+        $this->kontrakan = new Kontrakan($pdo);
     }
 
-    //melihat semua kontrakan
+    // Ambil hanya unit milik pemilik yang sedang login.
     public function index(): array
     {
-        //tolak jika belum login dan role bukan pemilik
-        if(!$this->isLogin() || !$this->hasRole('pemilik')){
-            return[];
+        if (!$this->hasRole('pemilik')) {
+            return [];
         }
 
-        $idPemilik = (int) $_SESSION['id_user'];
-
-        return $this->kontrakan->getByPemilik($idPemilik);
+        return $this->kontrakan->getByPemilik($this->currentUserId());
     }
 
-    //menampilkan detail kontrakan berdasarkan role
-    public function detail(int $id): array|false
+    // [PEMWEB][DAA] Validasi parameter GET dengan whitelist sebelum diproses algoritma.
+    public function normalizeFilter(array $query): array
     {
-        if(!$this->isLogin()){
-            return false;
+        $keyword = trim((string) ($query['keyword'] ?? ''));
+        if (strlen($keyword) > 100) {
+            $keyword = substr($keyword, 0, 100);
         }
 
-        $idUser = (int) $_SESSION['id_user'];
-        $kontrakan = $this->kontrakan->getById($id);
-
-        if(!$kontrakan){
-            return false;
+        $status = (string) ($query['status'] ?? '');
+        if (!in_array($status, ['tersedia', 'disewa', 'perbaikan'], true)) {
+            $status = '';
         }
 
-        //jika pemilik bisa lihat detail semua kontrakan
-        if($this->hasRole('pemilik')){
-            if((int) $kontrakan['id_user'] !== $idUser){
-                return false;
-            }
+        $min = $this->normalizeHarga($query['harga_min'] ?? '');
+        $max = $this->normalizeHarga($query['harga_max'] ?? '');
+        if ($min !== null && $max !== null && $min > $max) {
+            [$min, $max] = [$max, $min];
         }
 
-        //jika penyewa maka hanya bisa lihat detail kontrakan yang ditempati
-        if($this->hasRole('penyewa')){
-            if($this->kontrakan->isDitempatiPenyewa($id, $idUser)){
-                return false;
-            }
-            return $kontrakan;
-        }
-        return false;
-    }
-
-    //menambahkan kontrakan
-    public function tKontrakan(array $data): bool
-    {
-        if(!$this->isLogin() || !$this->hasRole('pemilik')){
-            return false;
+        $urutan = (string) ($query['urutan'] ?? 'terbaru');
+        if (!in_array($urutan, ['terbaru', 'nama_asc', 'nama_desc', 'harga_asc', 'harga_desc'], true)) {
+            $urutan = 'terbaru';
         }
 
-        $namaUnit = trim($data['nama_unit'] ?? '');
-        $harga = (int) ($data['harga_sewa'] ?? 0);
-
-        if ($namaUnit === '' || $harga <= 0){
-            return false;
-        }
-
-        $dataAman = [
-            'id_user_pemilik' => (int) $_SESSION['id_user'],
-            'nama_unit' => $namaUnit,
-            'alamat' => trim($data['alamat'] ?? ''),
-            'deskripsi' => trim($data['deskripsi'] ?? ''),
-            'harga_sewa' => $harga,
-            'fasilitas' => trim($data['fasilitas'] ?? ''),
-            'status_unit' => '',
+        return [
+            'keyword' => $keyword,
+            'status' => $status,
+            'harga_min' => $min,
+            'harga_max' => $max,
+            'urutan' => $urutan,
         ];
-
-        return $this->kontrakan->createKontrakan($dataAman);
     }
 
-    //update data kontrakan
-    public function uKontrakan(int $id, array $data): bool
+    // [PBO][PEMWEB][DAA] Controller meneruskan filter; role membatasi data yang boleh dicari.
+    public function cari(array $filter): array
     {
-        if (!$this->isLogin() || !$this->hasRole('pemilik')){
-            return false;
+        if (!$this->hasRole('pemilik') && !$this->hasRole('penyewa')) {
+            return [];
         }
 
-        //memastikan data kontrakan ada dan role nya pemilik
-        $kontrakan = $this->kontrakan->getById($id);
-
-        if (!$kontrakan || (int) $kontrakan['id_user_pemilik'] !== (int) $_SESSION['id_user']) {
-            return false;
+        if ($this->hasRole('pemilik')) {
+            $filter['pemilik_id'] = $this->currentUserId();
         }
 
-        //validasi input wajib
-        $namaUnit = trim($data['nama_unit'] ?? '');
-        $harga = (int) ($data['harga_sewa'] ?? 0);
-
-        if ($namaUnit === '' || $harga <= 0){
-            return false;
-        }
-
-        //data kolom yang dapat diubah oleh pemilik
-        $dataAman = [
-            'nama_unit' => $namaUnit,
-            'alamat' => trim($data['alamat'] ?? ''),
-            'deskripsi' => trim($data['deskripsi'] ?? ''),
-            'harga_sewa' => $harga,
-            'fasilitas' => trim($data['fasilitas'] ?? ''),
-        ];
-
-        if (isset($data['status_unit']) && $kontrakan ['status_unit'] !== 'terisi') {
-            $status = trim($data['status_unit']);
-            $statusValid = [];
-
-            if ($status !== '' && (empty($statusValid) || in_array($status, $statusValid, true))){
-                $dataAman['status_unit'] = $status;
-            }
-        }
-        return $this->kontrakan->updateKontrakan($id, $dataAman);
+        return $this->kontrakan->cari($filter);
     }
 
-        //mengubah status kontrakan
-        public function uStatus(int $id, string $status, ?array $statusValid = null): bool
-        {
-            if (!$this->isLogin() || !$this->hasRole('pemilik')){
-                return false;
-            }
+    // [PEMWEB] Validasi harga di server agar input form tidak langsung dipercaya.
+    private function normalizeHarga(mixed $value): ?float
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        $harga = filter_var($value, FILTER_VALIDATE_FLOAT);
 
-            $status = trim($status);
-            if ($status === '') {
-                return false;
-            }
+        return $harga !== false && $harga >= 0 ? (float) $harga : null;
+    }
 
-            if ($statusValid !== null && !in_array($status, $statusValid, true)){
-                return false;
-            }
-
-            $kontrakan = $this->kontrakan->getById($id);
-
-            if (!$kontrakan || (int) $kontrakan['id_user_pemilik'] !== (int) $_SESSION['id_user']){
-                return false;
-            }
-
-            if ($kontrakan['status_unit'] === 'terisi') {
-                return false;
-            }
-
-            return $this->kontrakan->updateStatus($id, $status);
+    // Buat unit baru dengan status awal tersedia.
+    public function create(array $data): bool
+    {
+        if (!$this->hasRole('pemilik')) {
+            return false;
         }
 
-        //menghapus unit kontrakan (pemilik)
-        public function dKontrakan(int $id): array
-        {
-            if (!$this->isLogin() || !$this->hasRole('pemilik')){
-                return ['status' => false, 'pesan' => 'Akses ditolak'];
-            }
+        $unit = $this->validateUnitData($data);
+        if ($unit === false) {
+            return false;
+        }
 
-            $kontrakan = $this->kontrakan->getById($id);
+        $unit['id_user_pemilik'] = $this->currentUserId();
+        $unit['status_unit'] = 'tersedia';
 
-            //memastikan unit ada dan pemilik sudah logi
-            if (!$kontrakan || (int) $kontrakan['id_user_pemilik'] !== (int) $_SESSION['id_user']){
-                return ['status' => false, 'pesan' => 'Data kontrakan tidak ditemukan'];
-            }
+        return $this->kontrakan->createKontrakan($unit);
+    }
 
-            //tolak jika unit sedang terisi
-            if ($kontrakan['status_unit'] === 'terisi'){
-                return [
-                    'status' => false,
-                    'pesan' => 'Kontrakan tidak dapat dihapus karena sedang ditempati'
-                ];
-            }
+    // Ubah informasi unit hanya jika unit tersebut milik pemilik ini.
+    public function update(int $id, array $data): bool
+    {
+        if (!$this->hasRole('pemilik') || $id < 1) {
+            return false;
+        }
 
+        $unit = $this->validateUnitData($data);
+        if ($unit === false) {
+            return false;
+        }
+
+        return $this->kontrakan->updateKontrakan($id, $this->currentUserId(), $unit);
+    }
+
+    // Hapus hanya unit yang belum memiliki pengajuan atau riwayat kontrak.
+    public function delete(int $id): array
+    {
+        if (!$this->hasRole('pemilik') || $id < 1) {
+            return ['status' => false, 'pesan' => 'Akses ditolak.'];
+        }
+
+        if (!$this->kontrakan->deleteKontrakan($id, $this->currentUserId())) {
             return [
                 'status' => false,
-                'pesan' => 'Kontrakan tidak dapat dihapus karena masih memiliki riwayat transaksi'
+                'pesan' => 'Unit tidak ditemukan, sedang disewa, atau memiliki riwayat pengajuan/kontrak sehingga tidak dapat dihapus.',
             ];
         }
+
+        return ['status' => true, 'pesan' => 'Unit berhasil dihapus.'];
+    }
+
+    // Status "disewa" hanya berubah saat pengajuan sewa disetujui.
+    public function changeStatus(int $id, string $status): bool
+    {
+        if (!$this->hasRole('pemilik') || $id < 1
+            || !in_array($status, ['tersedia', 'perbaikan'], true)
+        ) {
+            return false;
+        }
+
+        return $this->kontrakan->updateStatus($id, $this->currentUserId(), $status);
+    }
+
+    // Rapikan dan validasi data sebelum diteruskan ke model.
+    public function validateUnitData(array $data): array|false
+    {
+        $nama = trim((string) ($data['nama_unit'] ?? ''));
+        $alamat = trim((string) ($data['alamat'] ?? ''));
+        $deskripsi = trim((string) ($data['deskrip'] ?? ''));
+        $fasilitas = trim((string) ($data['fasilitas'] ?? ''));
+        $harga = filter_var($data['harga_sewa'] ?? null, FILTER_VALIDATE_FLOAT);
+
+        if ($nama === '' || strlen($nama) > 100
+            || $alamat === '' || strlen($alamat) > 255
+            || $deskripsi === '' || $harga === false || $harga <= 0
+        ) {
+            return false;
+        }
+
+        return [
+            'nama_unit' => $nama,
+            'alamat' => $alamat,
+            'deskrip' => $deskripsi,
+            'harga_sewa' => $harga,
+            'fasilitas' => $fasilitas,
+        ];
+    }
+
 }

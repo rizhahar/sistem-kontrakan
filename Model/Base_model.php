@@ -1,20 +1,22 @@
 <?php
 
-require_once __DIR__ . '/../config/koneksi.php';
-
-
-//buat abstrak base modelnya
-abstract class Base_model 
+/** [PBO][PEMWEB] Abstraksi CRUD dan transaksi PDO yang diwarisi model-model domain. */
+abstract class Base_model
 {
     protected PDO $db;
 
     protected string $table = '';
     protected string $primary_key = 'id';
 
-    public function __construct()
+    // [PBO] PDO dapat diinjeksi agar model terkait berbagi koneksi; jika tidak, buat koneksi sendiri.
+    public function __construct(?PDO $db = null)
     {
-        $db = new database();
-        $this->db = $db->connect();
+        if ($db === null) {
+            require_once __DIR__ . '/../Config/Koneksi.php';
+            $db = (new database())->connect();
+        }
+
+        $this->db = $db;
     }
 
 
@@ -48,6 +50,7 @@ abstract class Base_model
     }
 
     //menambahkan data
+    // [PEMWEB] Nilai data dikirim sebagai parameter PDO untuk memisahkannya dari SQL.
     public function insert(array $data): bool
     {
         if(empty($data)) {
@@ -92,24 +95,13 @@ abstract class Base_model
         return $stmt->execute($data);
     }
     
-    //menghapus data berdasarkan id
-    public function delete(int $id): bool
-    {
-        $sql = "DELETE FROM {$this->table}
-                WHERE {$this->primary_key} = :id";
-
-        $stmt = $this->db->prepare($sql);
-
-        return $stmt->execute(['id' => $id]);
-    }
 
     //untuk mengambil data yang baru saja dibuat
     public function lastInsertId(): string|false
     {
         return $this->db->lastInsertId();
     }
-
-    //
+    
     public function beginTransaction(): bool
     {
         return $this->db->beginTransaction();

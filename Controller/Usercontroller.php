@@ -1,172 +1,112 @@
 <?php
 
 require_once __DIR__ . '/../Model/User.php';
-require_once __DIR__ . '/../Trait/AuthTrait.php';
+require_once __DIR__ . '/../Model/AuthTrait.php';
 
+/** [PEMWEB] Menangani baca/perubahan profil dan penghapusan akun milik pengguna aktif. */
 class Usercontroller
 {
     use AuthTrait;
 
     private User $user;
 
-    public function __construct()
+    public function __construct(?PDO $pdo = null)
     {
         $this->startSession();
-        $this->user = new User;
+        $this->user = new User($pdo);
     }
 
-    //menampil semua user di role pemilik
-    public function index(): array
-    {
-        if (!$this->isLogin()){
-            return [];
-        }
-
-        $idUser = (int) $_SESSION['id_user'];
-        $role = $_SESSION['role'];
-
-        if($role === 'pemilik'){
-            //langsung memanggil semua user penyewa yang sudah ada
-            $daftarPenyewa = $this->user->getByRole('penyewa');
-
-            foreach($daftarPenyewa as &$penyewa){
-                unset($penyewa['pw']);
-            }
-            return $daftarPenyewa;
-        }
-
-        //jika yang login penyewa ambil datanya sendiri
-        $profil = $this->user->getById($idUser);
-        if($profil){
-            unset($profil['pw']);
-            return $profil;
-        }
-
-        return[];
-    }
-
-    //menampilkan detail user sendiri
+    // Ambil profil akun yang sedang login tanpa membocorkan password.
     public function detail(): array|false
     {
-        if(!$this->isLogin()){
+        if (!$this->isLogin()) {
             return false;
         }
 
-        $idUser = (int) $_SESSION['id_user'];
-        $user = $this->user->getById($idUser);
-
-        if($user) {
-            unset($user['pw']);
+        $profile = $this->user->getById($this->currentUserId());
+        if ($profile !== false) {
+            unset($profile['pw']);
         }
 
-        return $user;
+        return $profile;
     }
 
-    //mencari user berdasarkan role
-    public function getByRole(string $role): array
+    // Ubah profil milik akun yang sedang login, bukan ID dari form.
+    public function updateProfile(array $data): array
     {
-        //hanya user yang sudah login dan ber-role pemilik yang dapat akses
-        if(!$this->isLogin() || !$this->hasRole('pemilik')) {
-            return [];
+        if (!$this->isLogin()) {
+            return ['status' => false, 'pesan' => 'Silakan login ulang.'];
         }
 
-        //ambil data dari model user
-        $users = $this->user->getByRole($role);
-
-        //hapus pw hash sebelum dikirim ke view
-        foreach($users as &$user) {
-            unset($user['pw']);
-        }
-        return $users;
-    }
-
-    public function updateProfile(int $id, array $data): bool
-    {
-        if(!$this->isLogin() || (int) $_SESSION['id_user'] !== $id){
-            return false;
-        }
-
-        $dataAman = [
-            'nama' => $data['nama'] ?? '',
-            'email' => $data['email'] ?? '',
-            'no_hp' => $data['no_hp'] ?? '',
+        $profile = [
+            'nama' => is_string($data['nama'] ?? null) ? trim($data['nama']) : '',
+            'email' => is_string($data['email'] ?? null) ? trim($data['email']) : '',
+            'no_hp' => is_string($data['no_hp'] ?? null) ? trim($data['no_hp']) : '',
         ];
 
-        return $this->user->updateProfile($id, $dataAman);
-    }
-
-    //mengubah pw sendiri
-    public function updatePassword(int $id, string $passwordlama, string $passwordbaru): bool
-    {
-        if(!$this->isLogin() || (int) $_SESSION['id_user'] !== $id) {
-            return false;
-        }
-
-        $dataUser = $this->user->getById($id);
-
-        if(!$dataUser || !password_verify($passwordlama, $dataUser['pw'])){
-            return false;
-        }
-
-        return $this->user->updatePassword($id, $passwordbaru);
-    }
-
-    //menghapus user khusus pemilik
-    public function delete(int $id): array
-    {
-        //wajib login, wajib pemilik
-        if (!$this->isLogin() || !$this->hasRole('pemilik') || (int) $_SESSION['id_user'] === $id){
-            return ['status' => false, 'pesan' => 'akses ditolak'];
-        }
-
-        //target yang dihapus role nya memang penyewa
-        $targetUser = $this->user->getById($id);
-        if (!$targetUser || $targetUser['role'] !== 'penyewa'){
-            return['status' => false, 'pesan' => 'akun penyewa tidak ditemukan'];
-        }
-
-        //cek apakah penyewa tersebut punya tunggakan atau kontrak aktif
-        if ($this->user->tunggakanAtauSewa($id, 'penyewa')){
+        if (!$this->user->updateProfile($this->currentUserId(), $profile)) {
             return [
                 'status' => false,
-                'pesan' => 'penyewa tidak dapat dihapus karena masih ada tunggakan atau kontrak sewa aktif'
+                'pesan' => 'Profil tidak berubah. Periksa data dan pastikan email belum digunakan.',
             ];
         }
 
-        //hapus akun penyewa
-        if ($this->user->deleteUser($id)){
-            return ['status' => true, 'pesan' => 'akun penyewa berhasil dihapus'];
-        }
-        return ['status' => false, 'pesan' => 'gagal menghapus akun penyewa'];
+        // Sinkronkan session agar nama di dashboard langsung ikut berubah.
+        $_SESSION['user'] = array_merge($_SESSION['user'], $profile);
+
+        return ['status' => true, 'pesan' => 'Profil berhasil diperbarui.'];
     }
 
-    //menghapus akun sendiri
-    public function deleteAccount(string $password): bool
+    // Hapus akun sendiri setelah password dan kewajiban sewa diverifikasi.
+    // [PEMWEB] Konfirmasi password dan kewajiban sewa dilakukan sebelum penghapusan akun sendiri.
+    public function deleteAccount(string $password): array
     {
-        if(!$this->isLogin()){
-            return false;
+        if (!$this->isLogin()) {
+            return ['status' => false, 'pesan' => 'Silakan login ulang.'];
         }
 
-        $idUser = (int) $_SESSION['id_user'];
-        $dataUser = $this->user->getById($idUser);
-        $role = $_SESSION['role'];
+        $userId = $this->currentUserId();
+        $sessionUser = $this->getUserSession();
+        $role = (string) ($sessionUser['role'] ?? '');
+        $email = (string) ($sessionUser['email'] ?? '');
 
-        //memastikan user dan password cocok
-        if(!$dataUser || !password_verify($password, $dataUser['pw'])){
-            return false;
+        if (!in_array($role, ['pemilik', 'penyewa'], true)) {
+            return ['status' => false, 'pesan' => 'Jenis akun tidak dapat dihapus melalui fitur ini.'];
         }
 
-        if ($this->user->tunggakanAtauSewa($idUser, $role)) {
-            return false; 
+        if ($password === '') {
+            return ['status' => false, 'pesan' => 'Masukkan password untuk mengonfirmasi penghapusan akun.'];
         }
-        
-        //eksekusi hapus akun
-        $berhasil = $this->user->deleteUser($idUser);
 
-        if($berhasil){
-            $_SESSION = [];
-            session_destroy();
+        $account = $this->user->findByEmail($email);
+        if ($account === null || !$account->verifyPassword($password)) {
+            return ['status' => false, 'pesan' => 'Password tidak sesuai.'];
         }
-        return $berhasil;
+
+        try {
+            if ($this->user->tunggakanAtauSewa($userId, $role)) {
+                return [
+                    'status' => false,
+                    'pesan' => 'Akun tidak dapat dihapus selama masih ada kontrak aktif atau tagihan belum dibayar.',
+                ];
+            }
+
+            if (!$this->user->deleteUser($userId)) {
+                return ['status' => false, 'pesan' => 'Akun tidak berhasil dihapus.'];
+            }
+        } catch (PDOException $error) {
+            error_log($error->getMessage());
+            return [
+                'status' => false,
+                'pesan' => 'Akun masih terkait dengan data lain dan tidak dapat dihapus.',
+            ];
+        }
+
+        $_SESSION = [
+            'auth_success_message' => 'Akun berhasil dihapus.',
+        ];
+        session_regenerate_id(true);
+
+        return ['status' => true, 'pesan' => 'Akun berhasil dihapus.'];
     }
 }

@@ -1,0 +1,1041 @@
+/* [PEMWEB] Gaya dasar untuk navigasi, konten, dan komponen halaman beranda. */
+* {
+    box-sizing: border-box;
+}
+
+:root {
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    color: #172033;
+    background: #f6f8fc;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    min-width: 320px;
+    margin: 0;
+    background: #f6f8fc;
+}
+
+a {
+    color: inherit;
+    text-decoration: none;
+}
+
+button,
+input {
+    font: inherit;
+}
+
+.container {
+    width: min(1160px, calc(100% - 48px));
+    margin: 0 auto;
+}
+
+.site-header {
+    position: sticky;
+    z-index: 10;
+    top: 0;
+    background: #ffffffed;
+    border-bottom: 1px solid #e8edf4;
+    backdrop-filter: blur(14px);
+}
+
+.nav {
+    min-height: 76px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 28px;
+}
+
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: #15243a;
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    white-space: nowrap;
+}
+
+.brand-mark {
+    width: 35px;
+    height: 35px;
+    display: grid;
+    place-items: center;
+    color: #fff;
+    background: linear-gradient(145deg, #168be8, #1263c7);
+    border-radius: 11px;
+    box-shadow: 0 6px 14px #1476d333;
+}
+
+.brand-accent {
+    color: #1681dc;
+}
+
+.nav-links,
+.nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 30px;
+}
+
+.nav-links a,
+.login-link {
+    color: #59677c;
+    font-size: 13px;
+    font-weight: 650;
+    transition: color 160ms ease;
+}
+
+.nav-links a:hover,
+.login-link:hover {
+    color: #087bd5;
+}
+
+.nav-actions {
+    gap: 18px;
+}
+
+.welcome-text {
+    max-width: 140px;
+    overflow: hidden;
+    color: #68768b;
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.button {
+    min-height: 48px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 0 22px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 750;
+    transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+}
+
+.button:hover {
+    transform: translateY(-1px);
+}
+
+.button-primary {
+    color: #fff;
+    background: linear-gradient(135deg, #1389e7, #1265c8);
+    box-shadow: 0 9px 20px #1476d32b;
+}
+
+.button-primary:hover {
+    box-shadow: 0 12px 24px #1476d340;
+}
+
+.button-small {
+    min-height: 40px;
+    padding: 0 18px;
+    border-radius: 10px;
+}
+
+.button-outline {
+    color: #126dca;
+    background: #fff;
+    border-color: #cfe1f5;
+}
+
+.button-light {
+    color: #1267bf;
+    background: #fff;
+    box-shadow: 0 10px 24px #0c376b24;
+}
+
+.hero {
+    position: relative;
+    overflow: hidden;
+    background:
+        radial-gradient(ellipse at 84% 35%, #d9eaff 0, transparent 34%),
+        linear-gradient(115deg, #f0f7ff 0%, #f8faff 58%, #edf4ff 100%);
+}
+
+.hero-content {
+    min-height: 510px;
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    align-items: center;
+    gap: 42px;
+    padding-top: 46px;
+    padding-bottom: 64px;
+}
+
+.hero-copy {
+    position: relative;
+    z-index: 1;
+    max-width: 610px;
+}
+
+.eyebrow,
+.section-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: #1476cc;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.25px;
+}
+
+.eyebrow-dot {
+    width: 7px;
+    height: 7px;
+    display: inline-block;
+    background: #28b899;
+    border-radius: 50%;
+    box-shadow: 0 0 0 4px #28b89920;
+}
+
+.hero h1 {
+    max-width: 610px;
+    margin: 18px 0 16px;
+    color: #14243a;
+    font-size: clamp(38px, 5vw, 60px);
+    font-weight: 800;
+    line-height: 1.07;
+    letter-spacing: -2.7px;
+}
+
+.hero h1 span {
+    color: #1477d1;
+}
+
+.hero-description {
+    max-width: 520px;
+    margin: 0;
+    color: #67768b;
+    font-size: 15px;
+    line-height: 1.75;
+}
+
+/* [PEMWEB][DAA] Form pencarian disusun sebagai input dan tombol dalam satu bidang. */
+.search-form {
+    max-width: 590px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 28px;
+    padding: 8px;
+    background: #fff;
+    border: 1px solid #e1e9f3;
+    border-radius: 15px;
+    box-shadow: 0 14px 35px #24466d12;
+}
+
+.search-input-wrap {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-left: 11px;
+}
+
+.search-icon {
+    color: #8392a7;
+    font-size: 27px;
+    line-height: 1;
+    transform: rotate(-20deg);
+}
+
+.search-input-wrap input {
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    color: #22334b;
+    background: transparent;
+    border: 0;
+    outline: 0;
+    font-size: 13px;
+}
+
+.search-input-wrap input::placeholder {
+    color: #99a5b5;
+}
+
+.hero-note {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    margin-top: 20px;
+    color: #738197;
+    font-size: 12px;
+}
+
+.note-icon,
+.price-check {
+    width: 19px;
+    height: 19px;
+    display: inline-grid;
+    place-items: center;
+    color: #13896f;
+    background: #dff7ee;
+    border-radius: 50%;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+/* [PEMWEB] Ilustrasi hero menumpuk bentuk rumah, orbit, dan label dekoratif. */
+.hero-art {
+    position: relative;
+    min-height: 360px;
+    display: grid;
+    place-items: center;
+}
+
+.hero-orbit {
+    position: absolute;
+    border: 1px solid #9bc7f533;
+    border-radius: 50%;
+}
+
+.orbit-one {
+    width: 410px;
+    height: 410px;
+}
+
+.orbit-two {
+    width: 320px;
+    height: 320px;
+}
+
+.hero-card {
+    position: relative;
+    z-index: 1;
+    width: min(350px, 75%);
+    padding: 14px;
+    background: #fff;
+    border: 1px solid #e6edf6;
+    border-radius: 22px;
+    box-shadow: 0 28px 65px #194e831f;
+    transform: rotate(2deg);
+}
+
+.mini-house-scene {
+    position: relative;
+    height: 230px;
+    overflow: hidden;
+    background: linear-gradient(150deg, #d9f0ff, #eef8ff 60%, #e0f1e9);
+    border-radius: 15px;
+}
+
+.sun,
+.illustration-sun {
+    position: absolute;
+    width: 39px;
+    height: 39px;
+    top: 27px;
+    right: 42px;
+    background: #ffcf76;
+    border-radius: 50%;
+    box-shadow: 0 0 0 9px #ffcf762b;
+}
+
+.scene-hill {
+    position: absolute;
+    width: 280px;
+    height: 115px;
+    bottom: -54px;
+    border-radius: 50%;
+}
+
+.hill-one {
+    left: -45px;
+    background: #9bd5b7;
+    transform: rotate(-8deg);
+}
+
+.hill-two {
+    right: -70px;
+    bottom: -62px;
+    background: #7cc39d;
+    transform: rotate(9deg);
+}
+
+.scene-house {
+    position: absolute;
+    z-index: 1;
+    width: 165px;
+    left: 50%;
+    bottom: 25px;
+    transform: translateX(-50%);
+}
+
+.house-roof {
+    width: 180px;
+    height: 83px;
+    margin-left: -8px;
+    background: #e98665;
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    filter: drop-shadow(0 7px 2px #aa59493b);
+}
+
+.house-body {
+    position: relative;
+    height: 105px;
+    margin-top: -1px;
+    background: #fffaf0;
+    border: 3px solid #e9d9bf;
+    border-top: 0;
+}
+
+.house-window,
+.illustration-window {
+    position: absolute;
+    width: 27px;
+    height: 29px;
+    top: 22px;
+    background: #8dc7dd;
+    border: 4px solid #fff;
+    box-shadow: 0 0 0 1px #d4c2a7;
+}
+
+.window-one {
+    left: 14px;
+}
+
+.window-two {
+    right: 14px;
+}
+
+.house-door {
+    position: absolute;
+    width: 34px;
+    height: 62px;
+    bottom: 0;
+    left: 50%;
+    background: #b77c58;
+    border: 4px solid #fff;
+    box-shadow: 0 0 0 1px #d4c2a7;
+    transform: translateX(-50%);
+}
+
+.hero-card-caption {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 13px 5px 3px;
+    color: #4b5d74;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.caption-dot {
+    width: 8px;
+    height: 8px;
+    background: #21b58e;
+    border-radius: 50%;
+}
+
+.floating-tag {
+    position: absolute;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 15px;
+    color: #4d5c71;
+    background: #fff;
+    border: 1px solid #e9eef5;
+    border-radius: 12px;
+    box-shadow: 0 12px 30px #183a5c16;
+    font-size: 11px;
+    font-weight: 750;
+}
+
+.floating-tag > span:first-child {
+    color: #1681d8;
+    font-size: 17px;
+}
+
+.tag-location {
+    top: 47px;
+    left: 0;
+}
+
+.tag-price {
+    right: -5px;
+    bottom: 54px;
+}
+
+.trust-strip {
+    position: relative;
+    z-index: 2;
+    background: #fff;
+    border-top: 1px solid #eaf0f6;
+    border-bottom: 1px solid #eaf0f6;
+}
+
+.trust-items {
+    min-height: 78px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(18px, 5vw, 65px);
+}
+
+.trust-item {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    color: #5f6d81;
+    font-size: 12px;
+    font-weight: 650;
+}
+
+.trust-number {
+    color: #1681d8;
+    font-size: 11px;
+    font-weight: 850;
+    letter-spacing: 0.6px;
+}
+
+.trust-divider {
+    width: 1px;
+    height: 25px;
+    background: #e5ebf2;
+}
+
+.section-space {
+    padding: 82px 0 88px;
+}
+
+.listing-section {
+    background: #f6f8fc;
+}
+
+.section-heading {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 30px;
+}
+
+.section-kicker {
+    margin-bottom: 10px;
+    font-size: 10px;
+    letter-spacing: 1.2px;
+}
+
+.section-heading h2 {
+    margin: 0;
+    color: #17263c;
+    font-size: clamp(27px, 3vw, 35px);
+    letter-spacing: -1.1px;
+}
+
+.section-heading p {
+    margin: 9px 0 0;
+    color: #758298;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.listing-count {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    color: #738198;
+    background: #fff;
+    border: 1px solid #e7edf5;
+    border-radius: 11px;
+    font-size: 11px;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.count-number {
+    color: #1476cc;
+    font-size: 16px;
+    font-weight: 850;
+}
+
+/* [PEMWEB] Grid kartu menata status, rincian fasilitas, harga, dan CTA unit. */
+.property-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px;
+}
+
+.property-card {
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid #e8edf4;
+    border-radius: 17px;
+    box-shadow: 0 8px 24px #213b5c08;
+    transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.property-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 18px 36px #213b5c13;
+}
+
+.property-art {
+    position: relative;
+    height: 178px;
+    overflow: hidden;
+}
+
+.art-0 {
+    background: linear-gradient(140deg, #d9edff, #b8dafa 54%, #d9f0e3);
+}
+
+.art-1 {
+    background: linear-gradient(140deg, #fce8d6, #f6cda9 54%, #e7f1d7);
+}
+
+.art-2 {
+    background: linear-gradient(140deg, #e9e3ff, #c9c3f4 54%, #d7edeb);
+}
+
+.availability {
+    position: absolute;
+    z-index: 2;
+    top: 13px;
+    left: 13px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 10px;
+    color: #13755f;
+    background: #ffffffed;
+    border: 1px solid #ffffff;
+    border-radius: 20px;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+}
+
+.availability span {
+    width: 6px;
+    height: 6px;
+    background: #21b58e;
+    border-radius: 50%;
+}
+
+.property-illustration {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: end center;
+}
+
+.illustration-sun {
+    width: 29px;
+    height: 29px;
+    top: 29px;
+    right: 33px;
+    box-shadow: 0 0 0 7px #ffffff40;
+}
+
+.illustration-house {
+    position: relative;
+    z-index: 1;
+    width: 112px;
+    margin-bottom: 18px;
+}
+
+.illustration-roof {
+    width: 122px;
+    height: 55px;
+    margin-left: -5px;
+    background: #db8064;
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.art-1 .illustration-roof {
+    background: #a96e53;
+}
+
+.art-2 .illustration-roof {
+    background: #6e7db1;
+}
+
+.illustration-body {
+    position: relative;
+    height: 68px;
+    background: #fffaf0;
+    border: 2px solid #e6d4b7;
+    border-top: 0;
+}
+
+.illustration-window {
+    width: 20px;
+    height: 22px;
+    top: 15px;
+    border-width: 3px;
+}
+
+.illustration-window:first-child {
+    left: 10px;
+}
+
+.illustration-window:last-child {
+    right: 10px;
+}
+
+.illustration-door {
+    position: absolute;
+    width: 25px;
+    height: 42px;
+    bottom: 0;
+    left: 50%;
+    background: #b77c58;
+    border: 3px solid #fff;
+    transform: translateX(-50%);
+}
+
+.illustration-ground {
+    position: absolute;
+    right: -10%;
+    bottom: -54px;
+    left: -10%;
+    height: 100px;
+    background: #75bd91;
+    border-radius: 50% 50% 0 0;
+}
+
+.art-label {
+    position: absolute;
+    right: 13px;
+    bottom: 12px;
+    z-index: 2;
+    color: #ffffffd9;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.property-content {
+    padding: 18px 18px 15px;
+}
+
+.property-title-row {
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.property-title-row h3 {
+    margin: 0;
+    color: #1c2c43;
+    font-size: 15px;
+    line-height: 1.4;
+}
+
+.property-type {
+    flex: 0 0 auto;
+    padding: 5px 7px;
+    color: #64748b;
+    background: #f3f6fa;
+    border-radius: 6px;
+    font-size: 8px;
+    font-weight: 750;
+    text-transform: uppercase;
+}
+
+.property-location {
+    display: flex;
+    align-items: start;
+    gap: 5px;
+    margin: 9px 0 0;
+    color: #8793a5;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.property-location span {
+    flex: 0 0 auto;
+    color: #1780d2;
+    font-size: 15px;
+    line-height: 1;
+}
+
+.property-description {
+    min-height: 38px;
+    margin: 11px 0 0;
+    color: #65748a;
+    font-size: 11px;
+    line-height: 1.65;
+}
+
+.facility-list {
+    min-height: 29px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 12px;
+}
+
+.facility-list span {
+    max-width: 100%;
+    overflow: hidden;
+    padding: 5px 7px;
+    color: #567086;
+    background: #f1f7fb;
+    border-radius: 6px;
+    font-size: 9px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.property-footer {
+    display: flex;
+    align-items: end;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 17px;
+    padding-top: 14px;
+    border-top: 1px solid #edf1f5;
+}
+
+.property-price strong {
+    display: block;
+    color: #146fc4;
+    font-size: 17px;
+    letter-spacing: -0.4px;
+}
+
+.property-price span {
+    color: #8995a6;
+    font-size: 10px;
+}
+
+.property-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #1476cc;
+    font-size: 10px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.property-action span {
+    font-size: 15px;
+    transition: transform 160ms ease;
+}
+
+.property-action:hover span {
+    transform: translateX(3px);
+}
+
+.owner-name {
+    margin: 11px 0 0;
+    color: #99a3b1;
+    font-size: 10px;
+}
+
+.empty-state {
+    display: grid;
+    justify-items: center;
+    padding: 58px 24px;
+    color: #718096;
+    background: #fff;
+    border: 1px dashed #d9e2ed;
+    border-radius: 16px;
+    text-align: center;
+}
+
+.empty-icon {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    color: #1476cc;
+    background: #e8f3ff;
+    border-radius: 50%;
+    font-size: 20px;
+    font-weight: 750;
+}
+
+.empty-state h3 {
+    margin: 15px 0 0;
+    color: #26364d;
+    font-size: 16px;
+}
+
+.empty-state p {
+    margin: 7px 0 0;
+    font-size: 12px;
+}
+
+.empty-state .button {
+    margin-top: 18px;
+}
+
+
+.site-footer {
+    background: #fff;
+    border-top: 1px solid #e9eef4;
+}
+
+.footer-content {
+    min-height: 82px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+}
+
+.footer-brand {
+    font-size: 15px;
+}
+
+.footer-brand .brand-mark {
+    width: 29px;
+    height: 29px;
+    border-radius: 9px;
+    font-size: 13px;
+}
+
+.footer-content p,
+.footer-content > span {
+    margin: 0;
+    color: #8a96a7;
+    font-size: 10px;
+}
+
+/* [PEMWEB] Breakpoint menata ulang hero dan kartu agar nyaman di tablet/ponsel. */
+@media (max-width: 900px) {
+    .nav-links {
+        gap: 17px;
+    }
+
+    .hero-content {
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 20px;
+    }
+
+    .hero-art {
+        transform: scale(0.9);
+    }
+
+    .property-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 650px) {
+    .container {
+        width: min(100% - 32px, 520px);
+    }
+
+    .nav {
+        min-height: 66px;
+        gap: 12px;
+    }
+
+    .nav-links {
+        display: none;
+    }
+
+    .nav-actions {
+        gap: 12px;
+    }
+
+    .welcome-text {
+        display: none;
+    }
+
+    .hero-content {
+        min-height: auto;
+        grid-template-columns: 1fr;
+        gap: 8px;
+        padding-top: 58px;
+        padding-bottom: 34px;
+    }
+
+    .hero h1 {
+        font-size: clamp(39px, 11vw, 53px);
+        letter-spacing: -2px;
+    }
+
+    .hero-description {
+        font-size: 14px;
+    }
+
+    .search-form {
+        align-items: stretch;
+        flex-direction: column;
+        padding: 10px;
+    }
+
+    .search-input-wrap {
+        min-height: 43px;
+    }
+
+    .search-form .button {
+        width: 100%;
+    }
+
+    .hero-art {
+        min-height: 285px;
+        margin-top: 4px;
+        transform: scale(0.78);
+    }
+
+    .trust-items {
+        min-height: 0;
+        align-items: start;
+        flex-direction: column;
+        gap: 13px;
+        padding-top: 19px;
+        padding-bottom: 19px;
+    }
+
+    .trust-divider {
+        display: none;
+    }
+
+    .section-space {
+        padding: 58px 0 62px;
+    }
+
+    .section-heading {
+        align-items: start;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    .property-grid {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    .property-art {
+        height: 195px;
+    }
+
+
+    .footer-content {
+        align-items: start;
+        flex-direction: column;
+        justify-content: center;
+        padding-top: 20px;
+        padding-bottom: 20px;
+    }
+}

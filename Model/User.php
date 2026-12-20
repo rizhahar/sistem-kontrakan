@@ -1,129 +1,215 @@
-
 <?php
 
 require_once __DIR__ . '/Base_model.php';
 
+/** [PBO][PEMWEB] Model akun dengan atribut privat, autentikasi password, dan operasi profil. */
 class User extends Base_model
 {
     protected string $table = 'users';
     protected string $primary_key = 'id_user';
+    private ?int $id_user = null;
+    private string $nama = '';
+    private string $email = '';
+    private string $no_hp = '';
+    private string $storedPassword = '';
+    private string $role = '';
 
 
-    // Membuat akun user
-    public function createUser(array $data): bool
+    public function findByEmail(string $email): ?self
     {
-        if (!isset($data['pw'])) {
-            return false;
+        $query = $this->db->prepare(
+            'SELECT id_user, nama, email, no_hp, pw, role
+             FROM users
+             WHERE email = :email
+             LIMIT 1'
+        );
+        $query->execute(['email' => $email]);
+        $row = $query->fetch(PDO::FETCH_ASSOC);
+
+        if (!$row) {
+            return null;
         }
 
-        $data['pw'] = password_hash($data['pw'], PASSWORD_DEFAULT);
-
-        return $this->insert($data);
-    }
-
-
-    // Mencari user berdasarkan email
-    public function getByEmail(string $email): array|false
-    {
-        $sql = "SELECT * FROM {$this->table}
-                WHERE email = :email LIMIT 1";
-
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute(['email' => $email]);
-
-        return $stmt->fetch(PDO::FETCH_ASSOC);
-    }
-
-    // Mengambil user berdasarkan role
-    public function getByRole(string $role): array
-    {
-        $sql = "SELECT * FROM {$this->table}
-                WHERE role = :role";
-
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute(['role' => $role]);
-
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
-    }
-
-    // Mengecek email
-    public function emailExists(string $email): bool
-    {
-        $sql = "SELECT 1 FROM {$this->table}
-                WHERE email = :email LIMIT 1";
-
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute(['email' => $email]);
-
-        return $stmt->fetchColumn() !== false;
-    }
-
-
-    // Memverifikasi password
-    public function verifyPassword(string $password, string $hash): bool 
-    {
-        return password_verify($password, $hash);
-    }
-
-
-    // Memeriksa login user
-    public function loginUser(string $email, string $password): array|false 
-    {
-        $user = $this->getByEmail($email);
-
-        if (!$user) {
-            return false;
-        }
-
-        if (!$this->verifyPassword($password, $user['pw'])) {
-            return false;
-        }
-
-        // Menghilangkan password sebelum data dikembalikan
-        unset($user['pw']);
+        $user = new self($this->db);
+        $user->id_user = (int) $row['id_user'];
+        $user->nama = (string) ($row['nama'] ?? '');
+        $user->email = (string) ($row['email'] ?? '');
+        $user->no_hp = (string) ($row['no_hp'] ?? '');
+        $user->storedPassword = (string) ($row['pw'] ?? '');
+        $user->role = (string) ($row['role'] ?? '');
 
         return $user;
     }
 
-    
-    // Mengubah password
-    public function updatePassword(int $id, string $password): bool 
+    public function getByRole(string $role): array
     {
-        $password = password_hash($password, PASSWORD_DEFAULT);
+        $query = $this->db->prepare(
+            'SELECT id_user, nama, email, no_hp, role
+             FROM users
+             WHERE role = :role
+             ORDER BY nama'
+        );
+        $query->execute(['role' => $role]);
 
-        return $this->update($id, ['pw' => $password]);
+        return $query->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    // Mengubah profil user
-    public function updateProfile(int $id, array $data): bool {
-
-        // Password diubah melalui updatePassword()
-        unset($data['pw']);
-
-        return $this->update($id, $data);
-    }
-
-    //cek penyewa apakah punya tunggakan atau tidak
-    public function tunggakanAtauSewa(int $id, string $role = 'penyewa'): bool
+    public function updateProfile(int $id, array $data): bool
     {
-        if ($role !== 'penyewa') {
+        $nama = trim((string) ($data['nama'] ?? ''));
+        $email = trim((string) ($data['email'] ?? ''));
+        $noHp = trim((string) ($data['no_hp'] ?? ''));
+
+        if ($nama === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)
+            || strlen($nama) > 100 || strlen($email) > 100 || strlen($noHp) > 15
+        ) {
             return false;
         }
 
-        $sql = "SELECT 1 FROM sewa
-                WHERE id_penyewa = :id
-                AND status IN ('aktif', 'menunggak')
-                LIMIT 1";
+        $duplicate = $this->db->prepare(
+            'SELECT 1 FROM users WHERE email = :email AND id_user <> :id_user LIMIT 1'
+        );
+        $duplicate->execute(['email' => $email, 'id_user' => $id]);
+        if ($duplicate->fetchColumn()) {
+            return false;
+        }
 
-        $stmt = $this->db->prepare($sql);
-        $stmt->execute(['id' => $id]);
+        $query = $this->db->prepare(
+            'UPDATE users SET nama = :nama, email = :email, no_hp = :no_hp
+             WHERE id_user = :id_user'
+        );
+        $query->execute([
+            'nama' => $nama,
+            'email' => $email,
+            'no_hp' => $noHp,
+            'id_user' => $id,
+        ]);
 
-        return $stmt->fetchColumn() !== false;
+        return $query->rowCount() > 0 || $this->getById($id) !== false;
     }
 
-    // Menghapus user
+    public function tunggakanAtauSewa(int $id, string $role): bool
+    {
+        if ($role === 'penyewa') {
+            $query = $this->db->prepare(
+                "SELECT
+                    EXISTS (
+                        SELECT 1 FROM sewa
+                        WHERE id_user_penyewa = :tenant_contract_id
+                          AND status_kontrak IN ('aktif', 'pengajuan_berhenti')
+                    ) OR EXISTS (
+                        SELECT 1 FROM tagihan t
+                        JOIN sewa s ON s.id_kontrak_sewa = t.id_kontrak_sewa
+                        WHERE s.id_user_penyewa = :tenant_bill_id
+                          AND t.status_tagihan IN ('menunggak', 'belum_bayar')
+                    )"
+            );
+            $query->execute([
+                'tenant_contract_id' => $id,
+                'tenant_bill_id' => $id,
+            ]);
+        } elseif ($role === 'pemilik') {
+            $query = $this->db->prepare(
+                "SELECT
+                    EXISTS (
+                        SELECT 1 FROM sewa s
+                        JOIN kontrakan k ON k.id_kontrakan = s.id_kontrakan
+                        WHERE k.id_user_pemilik = :owner_contract_id
+                          AND s.status_kontrak IN ('aktif', 'pengajuan_berhenti')
+                    ) OR EXISTS (
+                        SELECT 1 FROM tagihan t
+                        JOIN sewa s ON s.id_kontrak_sewa = t.id_kontrak_sewa
+                        JOIN kontrakan k ON k.id_kontrakan = s.id_kontrakan
+                        WHERE k.id_user_pemilik = :owner_bill_id
+                          AND t.status_tagihan IN ('menunggak', 'belum_bayar')
+                    )"
+            );
+            $query->execute([
+                'owner_contract_id' => $id,
+                'owner_bill_id' => $id,
+            ]);
+        } else {
+            return true;
+        }
+
+        return (bool) $query->fetchColumn();
+    }
+
     public function deleteUser(int $id): bool
     {
-        return $this->delete($id);
+        $query = $this->db->prepare('DELETE FROM users WHERE id_user = :id_user');
+        $query->execute(['id_user' => $id]);
+
+        return $query->rowCount() === 1;
+    }
+
+    public function createUser(array $data): int
+    {
+        $query = $this->db->prepare(
+            'INSERT INTO users (nama, email, no_hp, pw, role)
+             VALUES (:nama, :email, :no_hp, :pw, :role)'
+        );
+        $query->execute([
+            'nama' => $data['nama'],
+            'email' => $data['email'],
+            'no_hp' => $data['no_hp'],
+            'pw' => password_hash((string) $data['pw'], PASSWORD_DEFAULT),
+            'role' => $data['role'],
+        ]);
+
+        return (int) $this->db->lastInsertId();
+    }
+
+    // [PEMWEB] Verifikasi hash modern dan migrasikan akun lama/algoritma usang setelah login sukses.
+    public function verifyPassword(string $password): bool
+    {
+        $passwordInfo = password_get_info($this->storedPassword);
+        $isHashed = !empty($passwordInfo['algo']);
+
+        if ($isHashed) {
+            if (!password_verify($password, $this->storedPassword)) {
+                return false;
+            }
+
+            if (!password_needs_rehash($this->storedPassword, PASSWORD_DEFAULT)) {
+                return true;
+            }
+        } elseif ($this->storedPassword === '' || !hash_equals($this->storedPassword, $password)) {
+            return false;
+        }
+
+        // Upgrade password akun lama yang plaintext atau memakai algoritma lama.
+        $this->updatePassword($password);
+        return true;
+    }
+
+    // Hash password sebelum disimpan; field hash tetap privat dan tidak masuk data session.
+    public function updatePassword(string $password): void
+    {
+        if ($this->id_user === null) {
+            throw new RuntimeException('ID pengguna tidak tersedia untuk memperbarui password.');
+        }
+
+        $passwordHash = password_hash($password, PASSWORD_DEFAULT);
+        $query = $this->db->prepare(
+            'UPDATE users SET pw = :password WHERE id_user = :id_user'
+        );
+        $query->execute([
+            'password' => $passwordHash,
+            'id_user' => $this->id_user,
+        ]);
+        $this->storedPassword = $passwordHash;
+    }
+
+    /** Data identitas minimum yang disimpan setelah login berhasil. */
+    public function toSessionData(): array
+    {
+        return [
+            'id_user' => $this->id_user,
+            'nama' => $this->nama,
+            'email' => $this->email,
+            'no_hp' => $this->no_hp,
+            'role' => $this->role,
+        ];
     }
 }
