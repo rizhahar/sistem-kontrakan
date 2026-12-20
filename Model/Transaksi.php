@@ -400,9 +400,4 @@ class Transaksi extends Base_model
         return (bool) $stmt->fetchColumn();
     }
 
-    // Menghapus transaksi
-    public function deleteTransaksi(int $id): bool
-    {
-        return $this->delete($id);
-    }
 }

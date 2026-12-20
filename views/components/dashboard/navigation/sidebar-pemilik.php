@@ -45,11 +45,6 @@ $navIcons = [
         <?php endforeach; ?>
     </nav>
     <div class="sidebar-bottom">
-        <div class="sidebar-help">
-            <span class="help-icon">?</span>
-            <strong>Butuh bantuan?</strong>
-            <span>Ini tampilan awal untuk ditinjau.</span>
-        </div>
         <a class="side-link" href="../index.php">
             <span class="nav-icon">↩</span>
             <span>Kembali ke beranda</span>

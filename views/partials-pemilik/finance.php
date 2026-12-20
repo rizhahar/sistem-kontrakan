@@ -7,6 +7,17 @@
 /** @var callable $statusClass Formatter status dari template induk. */
 /** @var string $csrfToken Token keamanan formulir. */
 /** @var array<string, mixed> $tabelFilter Konfigurasi filter dari dashboard pemilik. */
+$financeSections = [
+    'bills' => ['label' => 'Tagihan penyewa', 'count' => count($dashboardData['bills'])],
+    'overdue' => ['label' => 'Riwayat tunggakan', 'count' => count($dashboardData['overdue_history'])],
+    'transactions' => ['label' => 'Riwayat pembayaran', 'count' => count($dashboardData['transactions'])],
+];
+$financeSection = $_GET['finance_section'] ?? 'bills';
+if (!is_string($financeSection) || !isset($financeSections[$financeSection])) {
+    $financeSection = 'bills';
+}
+$filterSubtabName = 'finance_section';
+$filterSubtabValue = $financeSection;
 ?>
 
 <!-- [PEMWEB] Kartu ringkasan menunjukkan jumlah tagihan, transaksi, dan saldo tertunda. -->
@@ -37,6 +48,20 @@
     </article>
 </section>
 
+<nav class="inner-tabs" aria-label="Navigasi tagihan dan pembayaran">
+    <?php foreach ($financeSections as $sectionKey => $section): ?>
+        <a
+            class="inner-tab<?= $financeSection === $sectionKey ? ' is-active' : '' ?>"
+            href="?tab=finance&amp;finance_section=<?= $e($sectionKey) ?>"
+            <?= $financeSection === $sectionKey ? 'aria-current="page"' : '' ?>
+        >
+            <span><?= $e($section['label']) ?></span>
+            <small class="inner-tab-count"><?= (int) $section['count'] ?></small>
+        </a>
+    <?php endforeach; ?>
+</nav>
+
+<?php if ($financeSection === 'bills'): ?>
 <section class="panel finance-panel">
     <div class="panel-heading">
         <div>
@@ -108,6 +133,7 @@
                                     >
                                         <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
                                         <input type="hidden" name="action" value="record_cash">
+                                        <input type="hidden" name="finance_section" value="bills">
                                         <input type="hidden" name="id_tagihan" value="<?= (int) $bill['id_tagihan'] ?>">
                                         <input
                                             type="hidden"
@@ -131,7 +157,7 @@
         </div>
     <?php endif; ?>
 </section>
-
+<?php elseif ($financeSection === 'overdue'): ?>
 <section class="panel finance-panel">
     <div class="panel-heading">
         <div>
@@ -187,7 +213,7 @@
         </div>
     <?php endif; ?>
 </section>
-
+<?php else: ?>
 <section class="panel finance-panel">
     <div class="panel-heading">
         <div>
@@ -261,6 +287,7 @@
                                     <form method="post" action="pembayaran-action.php" class="inline-actions">
                                         <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
                                         <input type="hidden" name="action" value="verify_payment">
+                                        <input type="hidden" name="finance_section" value="transactions">
                                         <input
                                             type="hidden"
                                             name="id_transaksi"
@@ -295,3 +322,4 @@
         </div>
     <?php endif; ?>
 </section>
+<?php endif; ?>

@@ -73,8 +73,12 @@ try {
     $result = ['status' => false, 'pesan' => 'Pembayaran belum berhasil diproses. Silakan coba lagi.'];
 }
 
-// [PEMWEB] Simpan pesan hasil dan redirect kembali ke tab keuangan.
+// [PEMWEB] Simpan hasil dan kembali ke subtab asal setelah tindakan pembayaran.
 $_SESSION['owner_payment_flash'] = (string) ($result['pesan'] ?? 'Pembayaran belum berhasil diproses.');
 $_SESSION['owner_payment_flash_type'] = !empty($result['status']) ? 'success' : 'error';
-header('Location: dashboard.php?tab=finance');
+$financeSection = $_POST['finance_section'] ?? 'bills';
+if (!is_string($financeSection) || !in_array($financeSection, ['bills', 'transactions'], true)) {
+    $financeSection = 'bills';
+}
+header('Location: dashboard.php?tab=finance&finance_section=' . rawurlencode($financeSection));
 exit;

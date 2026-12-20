@@ -46,10 +46,19 @@
                 </thead>
                 <tbody>
                     <?php foreach ($tenantData['applications'] as $application): ?>
+                        <?php
+                        $applicationStatus = (string) ($application['status_pengajuan'] ?? '');
+                        $isWaiting = in_array(
+                            $applicationStatus,
+                            ['pending', 'menunggu', 'menunggu_konfirmasi'],
+                            true
+                        );
+                        $displayStatus = $isWaiting ? 'pending' : $applicationStatus;
+                        ?>
                         <tr>
                             <td>
                                 <strong><?= $e($application['nama_unit'] ?: 'Unit kontrakan') ?></strong>
-                                <?php if (($application['status_pengajuan'] ?? '') === 'ditolak' && !empty($application['alasan_penolakan'])): ?>
+                                <?php if ($applicationStatus === 'ditolak' && !empty($application['alasan_penolakan'])): ?>
                                     <small class="rejection-reason">
                                         Catatan: <?= $e($application['alasan_penolakan']) ?>
                                     </small>
@@ -60,12 +69,12 @@
                             <td><?= $date($application['tanggal_mulai']) ?></td>
                             <td><?= (int) $application['durasi'] ?> bulan</td>
                             <td>
-                                <span class="status <?= $statusClass($application['status_pengajuan']) ?>">
-                                    <?= $e(str_replace('_', ' ', $application['status_pengajuan'])) ?>
+                                <span class="status <?= $statusClass($displayStatus) ?>">
+                                    <?= $e($isWaiting ? 'Menunggu' : str_replace('_', ' ', $applicationStatus)) ?>
                                 </span>
                             </td>
                             <td>
-                                <?php if (($application['status_pengajuan'] ?? '') === 'pending'): ?>
+                                <?php if ($isWaiting): ?>
                                     <form
                                         method="post"
                                         action="pengajuan-action.php"

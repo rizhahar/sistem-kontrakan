@@ -62,8 +62,8 @@ if (!is_string($action) || $action !== 'pay_bill') {
     }
 }
 
-// [PEMWEB] Simpan hasil pembayaran di session lalu kembali ke tab tagihan.
+// [PEMWEB] Simpan hasil pembayaran lalu tampilkan riwayat transaksi terbaru.
 $_SESSION['payment_flash'] = (string) ($result['pesan'] ?? 'Pembayaran belum berhasil diproses.');
 $_SESSION['payment_flash_type'] = !empty($result['status']) ? 'success' : 'error';
-header('Location: dashboard.php?tab=payments');
+header('Location: dashboard.php?tab=payments&payment_section=history');
 exit;

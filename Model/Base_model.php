@@ -95,16 +95,6 @@ abstract class Base_model
         return $stmt->execute($data);
     }
     
-    //menghapus data berdasarkan id
-    public function delete(int $id): bool
-    {
-        $sql = "DELETE FROM {$this->table}
-                WHERE {$this->primary_key} = :id";
-
-        $stmt = $this->db->prepare($sql);
-
-        return $stmt->execute(['id' => $id]);
-    }
 
     //untuk mengambil data yang baru saja dibuat
     public function lastInsertId(): string|false

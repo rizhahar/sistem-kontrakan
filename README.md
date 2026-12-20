@@ -1,6 +1,6 @@
 # KontrakanKu
 
-Struktur proyek dibuat sederhana tanpa folder induk frontend/backend:
+Struktur proyek:
 
 - `public/` menerima request web dan menyimpan aset.
 - `views/` berisi template tampilan.
@@ -35,8 +35,9 @@ Controller memakai `Model/AuthTrait.php` untuk session dan pemeriksaan role. Ses
 ```text
 .
 ├── Config/
-│   └── Koneksi.php                 # Koneksi database
-├── Controller/                     # Pengatur alur request dan proses aplikasi
+│   ├── env.php                     # Konfigurasi lokal, diabaikan Git
+│   └── Koneksi.php
+├── Controller/
 │   ├── Alokasipembayarancontroller.php
 │   ├── AuthPageController.php
 │   ├── Authcontroller.php
@@ -50,7 +51,9 @@ Controller memakai `Model/AuthTrait.php` untuk session dan pemeriksaan role. Ses
 │   ├── Tagihancontroller.php
 │   ├── Transaksicontroller.php
 │   └── Usercontroller.php
-├── Model/                          # Akses database dan logika data
+├── Model/
+│   ├── AlgoritmaFilter.php
+│   ├── AlgoritmaSort.php
 │   ├── Alokasi_pembayaran.php
 │   ├── AuthTrait.php
 │   ├── Base_model.php
@@ -63,33 +66,51 @@ Controller memakai `Model/AuthTrait.php` untuk session dan pemeriksaan role. Ses
 │   ├── Tagihan.php
 │   ├── Transaksi.php
 │   └── User.php
-├── public/                         # Entry point web dan aset publik
+├── public/
 │   ├── assets/
-│   │   ├── css/                    # Gaya halaman dan dashboard
-│   │   ├── img/                    # Gambar unit dan QRIS
-│   │   └── js/                     # JavaScript halaman dan dashboard
+│   │   ├── css/
+│   │   │   ├── auth.css
+│   │   │   ├── dashboard.css
+│   │   │   ├── home.css
+│   │   │   ├── portal.css
+│   │   │   └── theme.css
+│   │   ├── img/
+│   │   │   ├── Denah KontrakanKu_A.jpg
+│   │   │   ├── Denah KontrakanKu_B.jpg
+│   │   │   ├── Denah KontrakanKu_C.jpg
+│   │   │   ├── Unit Blok A.jpeg
+│   │   │   ├── Unit Blok B.jpeg
+│   │   │   ├── Unit Blok C.jpeg
+│   │   │   └── qris-pemilik.jpeg
+│   │   └── js/
+│   │       ├── auth.js
+│   │       ├── dashboard.js
+│   │       └── portal.js
 │   ├── pemilik/
-│   │   ├── kontrak-action.php            # Aksi perpanjangan/pengakhiran kontrak
-│   │   ├── hapus-unit.php                # Aksi hapus unit
-│   │   ├── pembayaran-action.php         # Verifikasi/catat pembayaran
-│   │   ├── pengajuan-action.php           # Keputusan pengajuan sewa
-│   │   ├── notifikasi-action.php          # Tandai notifikasi dibaca
-│   │   ├── profil-action.php              # Ubah/hapus akun pemilik
-│   │   ├── unit-action.php                # Ubah status unit
 │   │   ├── dashboard.php
+│   │   ├── hapus-unit.php
+│   │   ├── kontrak-action.php
+│   │   ├── notifikasi-action.php
+│   │   ├── pembayaran-action.php
+│   │   ├── pengajuan-action.php
+│   │   ├── profil-action.php
+│   │   ├── unit-action.php
 │   │   └── unit-form.php
 │   ├── penyewa/
-│   │   ├── pembayaran-action.php         # Pengajuan pembayaran
-│   │   ├── pengakhiran-action.php        # Pengajuan pengakhiran sewa
-│   │   ├── pengajuan-action.php           # Ajukan/batalkan sewa
-│   │   ├── notifikasi-action.php          # Tandai notifikasi dibaca
-│   │   ├── profil-action.php              # Ubah/hapus akun penyewa
-│   │   └── dashboard.php
+│   │   ├── dashboard.php
+│   │   ├── notifikasi-action.php
+│   │   ├── pembayaran-action.php
+│   │   ├── pengajuan-action.php
+│   │   ├── pengakhiran-action.php
+│   │   └── profil-action.php
 │   ├── bukti-pembayaran.php
 │   ├── index.php
 │   ├── logout.php
 │   └── reset-password.php
-├── views/                          # Template tampilan aplikasi
+├── storage/                        # Penyimpanan bukti pembayaran runtime
+├── tools/
+│   └── benchmark_search.php
+├── views/
 │   ├── components/dashboard/
 │   │   ├── feedback/
 │   │   │   ├── pemilik.php
@@ -102,8 +123,25 @@ Controller memakai `Model/AuthTrait.php` untuk session dan pemeriksaan role. Ses
 │   │       └── penyewa.php
 │   ├── forms/
 │   │   └── unit-form.php
-│   ├── partials-pemilik/           # Isi tab dashboard pemilik
-│   ├── partials-penyewa/           # Isi tab dashboard penyewa
+│   ├── partials-pemilik/
+│   │   ├── applications.php
+│   │   ├── contracts.php
+│   │   ├── filter-form.php
+│   │   ├── finance.php
+│   │   ├── notifications.php
+│   │   ├── overview.php
+│   │   ├── profile.php
+│   │   ├── tenants.php
+│   │   └── units.php
+│   ├── partials-penyewa/
+│   │   ├── applications.php
+│   │   ├── apply.php
+│   │   ├── contracts.php
+│   │   ├── notifications.php
+│   │   ├── overview.php
+│   │   ├── payments.php
+│   │   ├── profile.php
+│   │   └── units.php
 │   ├── dashboard-pemilik.php
 │   ├── dashboard-penyewa.php
 │   ├── home.php
@@ -111,6 +149,7 @@ Controller memakai `Model/AuthTrait.php` untuk session dan pemeriksaan role. Ses
 │   ├── registrasi.php
 │   └── reset-password.php
 ├── .gitignore
+├── DAA_SEARCH.md
 ├── PENJELASAN_ALUR_TRANSAKSI.md
 ├── README.md
 └── STATUS_ALUR.md

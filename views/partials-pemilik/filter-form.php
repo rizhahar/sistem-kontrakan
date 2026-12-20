@@ -11,6 +11,13 @@ $prefiksFilterForm = $e($filterKey);
 <!-- [PEMWEB][DAA] Form reusable mengirim filter tabel lewat GET; nilai terpilih dipertahankan setelah render. -->
 <form class="filter-bar filter-bar-table" method="get" action="">
     <input type="hidden" name="tab" value="<?= $e($filterTab) ?>">
+    <?php if (!empty($filterSubtabName) && !empty($filterSubtabValue)): ?>
+        <input
+            type="hidden"
+            name="<?= $e($filterSubtabName) ?>"
+            value="<?= $e($filterSubtabValue) ?>"
+        >
+    <?php endif; ?>
     <div class="filter-field filter-keyword">
         <label for="<?= $prefiksFilterForm ?>-keyword">Cari</label>
         <input
@@ -48,6 +55,11 @@ $prefiksFilterForm = $e($filterKey);
     </div>
     <div class="filter-actions">
         <button class="button button-primary" type="submit">Cari</button>
-        <a class="button button-outline" href="?tab=<?= $e($filterTab) ?>">Reset</a>
+        <a
+            class="button button-outline"
+            href="?tab=<?= $e($filterTab) ?><?= !empty($filterSubtabName) && !empty($filterSubtabValue)
+                ? '&amp;' . rawurlencode($filterSubtabName) . '=' . rawurlencode($filterSubtabValue)
+                : '' ?>"
+        >Reset</a>
     </div>
 </form>

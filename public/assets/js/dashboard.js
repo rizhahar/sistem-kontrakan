@@ -103,3 +103,14 @@ document.querySelectorAll("[data-payment-form]").forEach((form) => {
     updatePaymentMethod();
 });
 
+// [PEMWEB] Tinggi textarea alasan mengikuti isi agar ruang bertambah saat pengguna mengetik.
+document.querySelectorAll("[data-auto-resize]").forEach((textarea) => {
+    const fitTextarea = () => {
+        textarea.style.height = "auto";
+        textarea.style.height = `${textarea.scrollHeight + 2}px`;
+    };
+
+    textarea.addEventListener("input", fitTextarea);
+    fitTextarea();
+});
+

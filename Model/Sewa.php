@@ -345,9 +345,4 @@ class Sewa extends Base_model
         return $date !== false && $date->format('Y-m-d') === $tanggal;
     }
 
-    // Menghapus data sewa
-    public function deleteSewa(int $id): bool
-    {
-        return $this->delete($id);
-    }
 }

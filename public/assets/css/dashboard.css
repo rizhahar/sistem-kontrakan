@@ -1733,6 +1733,67 @@ td small {
     margin-bottom: 17px;
 }
 
+.inner-tabs {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    margin: 0 0 16px;
+    padding: 2px 1px 7px;
+    border-bottom: 1px solid #e9eef4;
+    scrollbar-width: thin;
+}
+
+.inner-tab {
+    min-height: 42px;
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 9px;
+    padding: 0 13px;
+    color: #718096;
+    background: #f7f9fc;
+    border: 1px solid #edf1f5;
+    border-radius: 10px;
+    text-decoration: none;
+    font-size: 10px;
+    font-weight: 700;
+    transition: color 160ms ease, background 160ms ease, border-color 160ms ease;
+}
+
+.inner-tab:hover {
+    color: #176fbd;
+    background: #f0f7fe;
+    border-color: #d7e6f5;
+}
+
+.inner-tab.is-active {
+    color: #176fbd;
+    background: #edf6ff;
+    border-color: #cfe4f8;
+}
+
+.inner-tab:focus-visible {
+    outline: 3px solid #1688df;
+    outline-offset: 2px;
+}
+
+.inner-tab-count {
+    min-width: 21px;
+    display: inline-grid;
+    place-items: center;
+    padding: 3px 5px;
+    color: #63758b;
+    background: #e9eef4;
+    border-radius: 999px;
+    font-size: 9px;
+    font-weight: 750;
+}
+
+.inner-tab.is-active .inner-tab-count {
+    color: #176fbd;
+    background: #d9ecfc;
+}
+
 .notification-list {
     display: grid;
 }
@@ -2048,6 +2109,75 @@ td small {
     color: #8291a4;
     border-top: 1px solid #edf1f5;
     font-size: 9px;
+}
+
+/* [PEMWEB] Form pengakhiran dibuat berjarak dan mudah dibaca di kartu kontrak. */
+.termination-request-form {
+    display: grid;
+    gap: 14px;
+    margin-top: 20px;
+    padding-top: 18px;
+    border-top: 1px solid #edf1f5;
+}
+
+.termination-request-form h3 {
+    margin: 0;
+    color: #30455f;
+    font-size: 17px;
+}
+
+.termination-request-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    align-items: start;
+    gap: 14px;
+}
+
+.termination-request-fields label {
+    min-width: 0;
+    display: grid;
+    gap: 8px;
+    color: #536780;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.termination-request-fields select,
+.termination-request-fields textarea {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 10px 12px;
+    color: #3d526b;
+    background: #fff;
+    border: 1px solid #dfe7f0;
+    border-radius: 9px;
+    outline: none;
+    font: inherit;
+    font-size: 12px;
+}
+
+.termination-request-fields textarea {
+    height: auto;
+    overflow-y: hidden;
+    resize: vertical;
+    line-height: 1.5;
+}
+
+.termination-request-fields select:focus,
+.termination-request-fields textarea:focus {
+    border-color: #75b9ea;
+    box-shadow: 0 0 0 3px #1686dd16;
+}
+
+.termination-request-form .form-help {
+    margin: 0;
+    line-height: 1.6;
+}
+
+.termination-request-form > .button {
+    justify-self: start;
+    min-width: 160px;
 }
 
 .dashboard-footer {
@@ -2417,8 +2547,13 @@ td small {
 
     .application-fields,
     .application-details,
-    .unit-form-fields {
+    .unit-form-fields,
+    .termination-request-fields {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    .termination-request-form > .button {
+        width: 100%;
     }
 
     .application-details .detail-reason {

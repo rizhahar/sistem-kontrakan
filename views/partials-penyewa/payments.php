@@ -29,6 +29,25 @@ if ($requestedBillId !== false && $requestedBillId !== null) {
         }
     }
 }
+
+$paymentSections = [
+    'bills' => ['label' => 'Daftar tagihan', 'count' => count($tenantData['bills'])],
+];
+if ($selectedBill !== null) {
+    $paymentSections['checkout'] = ['label' => 'Form pembayaran'];
+}
+$paymentSections['overdue'] = [
+    'label' => 'Riwayat tunggakan',
+    'count' => count($tenantData['overdue_history']),
+];
+$paymentSections['history'] = [
+    'label' => 'Riwayat pembayaran',
+    'count' => count($tenantData['transactions']),
+];
+$paymentSection = $_GET['payment_section'] ?? ($selectedBill !== null ? 'checkout' : 'bills');
+if (!is_string($paymentSection) || !isset($paymentSections[$paymentSection])) {
+    $paymentSection = 'bills';
+}
 ?>
 
 <section class="stat-grid finance-stats">
@@ -58,6 +77,24 @@ if ($requestedBillId !== false && $requestedBillId !== null) {
     </article>
 </section>
 
+<nav class="inner-tabs" aria-label="Navigasi tagihan dan pembayaran">
+    <?php foreach ($paymentSections as $sectionKey => $section): ?>
+        <a
+            class="inner-tab<?= $paymentSection === $sectionKey ? ' is-active' : '' ?>"
+            href="?tab=payments&amp;payment_section=<?= $e($sectionKey) ?><?= $sectionKey === 'checkout'
+                ? '&amp;pay=' . (int) $selectedBill['id_tagihan']
+                : '' ?>"
+            <?= $paymentSection === $sectionKey ? 'aria-current="page"' : '' ?>
+        >
+            <span><?= $e($section['label']) ?></span>
+            <?php if (isset($section['count'])): ?>
+                <small class="inner-tab-count"><?= (int) $section['count'] ?></small>
+            <?php endif; ?>
+        </a>
+    <?php endforeach; ?>
+</nav>
+
+<?php if ($paymentSection === 'bills'): ?>
 <section class="panel finance-panel">
     <div class="panel-heading">
         <div>
@@ -120,7 +157,7 @@ if ($requestedBillId !== false && $requestedBillId !== null) {
                                 <?php if ($bill['status_tagihan'] !== 'lunas' && empty($bill['ada_pending']) && $sisaTagihan > 0): ?>
                                     <a
                                         class="button button-outline button-small"
-                                        href="?tab=payments&amp;pay=<?= (int) $bill['id_tagihan'] ?>#payment-form"
+                                        href="?tab=payments&amp;payment_section=checkout&amp;pay=<?= (int) $bill['id_tagihan'] ?>#payment-form"
                                     >
                                         Bayar tagihan
                                     </a>
@@ -137,7 +174,7 @@ if ($requestedBillId !== false && $requestedBillId !== null) {
         </div>
     <?php endif; ?>
 </section>
-
+<?php elseif ($paymentSection === 'overdue'): ?>
 <section class="panel finance-panel">
     <div class="panel-heading">
         <div>
@@ -183,15 +220,14 @@ if ($requestedBillId !== false && $requestedBillId !== null) {
         </div>
     <?php endif; ?>
 </section>
-
-<?php if ($selectedBill !== null): ?>
+<?php elseif ($paymentSection === 'checkout' && $selectedBill !== null): ?>
     <section class="panel finance-panel payment-checkout-panel" id="payment-form">
         <div class="panel-heading">
             <div>
                 <h2>Form pembayaran</h2>
                 <p>Periksa tagihan yang dipilih sebelum mengirim pembayaran.</p>
             </div>
-            <a class="button button-quiet button-small" href="?tab=payments">Tutup</a>
+            <a class="button button-quiet button-small" href="?tab=payments&amp;payment_section=bills">Tutup</a>
         </div>
 
         <div class="payment-checkout-summary">
@@ -310,8 +346,11 @@ if ($requestedBillId !== false && $requestedBillId !== null) {
             </div>
         </form>
     </section>
-<?php endif; ?>
-
+    <div class="prototype-note">
+        <strong>Portal penyewa:</strong>
+        pembayaran QRIS menunggu verifikasi pemilik. Pembayaran tunai dicatat pemilik setelah uang diterima langsung.
+    </div>
+<?php elseif ($paymentSection === 'history'): ?>
 <section class="panel finance-panel">
     <div class="panel-heading">
         <div>
@@ -372,8 +411,4 @@ if ($requestedBillId !== false && $requestedBillId !== null) {
         </div>
     <?php endif; ?>
 </section>
-
-<div class="prototype-note">
-    <strong>Portal penyewa:</strong>
-    pembayaran QRIS menunggu verifikasi pemilik. Pembayaran tunai dicatat pemilik setelah uang diterima langsung.
-</div>
+<?php endif; ?>

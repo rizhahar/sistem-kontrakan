@@ -51,7 +51,12 @@
                     <?php foreach ($dashboardData['applications'] as $application): ?>
                         <?php
                         $applicationStatus = (string) ($application['status_pengajuan'] ?? '');
-                        $canReview = $applicationStatus === 'pending';
+                        $isWaiting = in_array(
+                            $applicationStatus,
+                            ['pending', 'menunggu', 'menunggu_konfirmasi'],
+                            true
+                        );
+                        $displayStatus = $isWaiting ? 'pending' : $applicationStatus;
                         ?>
                         <tr data-application-row="<?= (int) $application['id_pengajuan'] ?>">
                             <td class="application-person">
@@ -66,13 +71,13 @@
                             <td><?= (int) $application['durasi'] ?> bulan</td>
                             <td><?= $date($application['tanggal_pengajuan']) ?></td>
                             <td>
-                                <span class="status application-status <?= $statusClass($applicationStatus) ?>">
-                                    <?= $e(str_replace('_', ' ', $applicationStatus)) ?>
+                                <span class="status application-status <?= $statusClass($displayStatus) ?>">
+                                    <?= $e($isWaiting ? 'Menunggu' : str_replace('_', ' ', $applicationStatus)) ?>
                                 </span>
                             </td>
                             <td>
                                 <div class="action-row review-actions">
-                                    <?php if ($canReview): ?>
+                                    <?php if ($isWaiting): ?>
                                         <form method="post" action="pengajuan-action.php">
                                             <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
                                             <input type="hidden" name="action" value="approve_application">

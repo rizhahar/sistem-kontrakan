@@ -72,8 +72,8 @@ $tabelFilter = [
     'tenants' => [
         'kolom_cari' => ['nama', 'email', 'no_hp', 'nama_unit'],
         'status_kolom' => 'status_kontrak',
-        'status_opsi' => ['aktif', 'pengajuan_berhenti', 'selesai'],
-        'status_label' => ['aktif' => 'Aktif', 'pengajuan_berhenti' => 'Pengajuan berhenti', 'selesai' => 'Selesai'],
+        'status_opsi' => ['aktif', 'pengajuan_berhenti'],
+        'status_label' => ['aktif' => 'Aktif', 'pengajuan_berhenti' => 'Pengajuan berhenti'],
         'id' => 'id_user',
         'urutan' => [
             'terbaru' => ['field' => 'id_user', 'arah' => 'desc', 'label' => 'Terbaru'],
@@ -242,7 +242,8 @@ try {
     $dashboardData['units'] = $unitController->cari($unitFilter);
     // Pengajuan sewa yang masuk untuk unit milik akun ini.
     $dashboardData['applications'] = $applicationController->indexPemilik();
-    // Penyewa yang sudah memiliki kontrak pada unit milik akun ini.
+    // [PEMWEB] Daftar hanya memuat kontrak aktif atau yang menunggu pengakhiran.
+    // Kontrak berstatus selesai tetap tersedia pada tab riwayat kontrak.
     $dashboardData['tenants'] = $fetchAll(
         $pdo,
         'SELECT DISTINCT u.id_user, u.nama, u.email, u.no_hp,
@@ -251,6 +252,7 @@ try {
          JOIN kontrakan k ON k.id_kontrakan = s.id_kontrakan
          JOIN users u ON u.id_user = s.id_user_penyewa
          WHERE k.id_user_pemilik = :owner_id
+           AND s.status_kontrak IN (\'aktif\', \'pengajuan_berhenti\')
          ORDER BY u.nama',
         $ownerParam
     );

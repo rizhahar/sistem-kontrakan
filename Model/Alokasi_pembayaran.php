@@ -86,10 +86,4 @@ class AlokasiPembayaran extends Base_model
         return (float) $stmt->fetchColumn();
     }
 
-
-    // Menghapus alokasi pembayaran
-    public function deleteAlokasi(int $id): bool
-    {
-        return $this->delete($id);
-    }
 }

@@ -486,8 +486,4 @@ class PengakhiranSewa extends Base_model
         return ['status' => false, 'pesan' => $pesan];
     }
 
-    public function deletePengakhiran(int $id): bool
-    {
-        return $this->delete($id);
-    }
 }

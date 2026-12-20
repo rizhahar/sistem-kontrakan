@@ -362,10 +362,4 @@ public function getRingkasanByPenyewa(int $idPenyewa): array
     return $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 
-
-    // Menghapus tagihan
-    public function deleteTagihan(int $id): bool
-    {
-        return $this->delete($id);
-    }
 }

@@ -97,24 +97,40 @@
                             <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
                             <input type="hidden" name="action" value="request_termination">
                             <input type="hidden" name="id_kontrak_sewa" value="<?= (int) $contract['id_kontrak_sewa'] ?>">
-                            <label>
-                                Tanggal keluar
-                                <select name="tanggal_rencana_keluar" required>
-                                    <option value="">Pilih tanggal</option>
-                                    <?php foreach ($exitDates as $exitDate): ?>
-                                        <option value="<?= $e($exitDate) ?>">
-                                            <?= $date($exitDate) ?>
-                                            <?= $exitDate === $contract['tanggal_berakhir'] ? '(akhir kontrak)' : '(awal periode tagihan)' ?>
-                                        </option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </label>
-                            <label>
-                                Alasan
-                                <textarea name="alasan" rows="3" maxlength="5000" required></textarea>
-                            </label>
+
+                            <div class="termination-request-fields">
+                                <label for="termination-date-<?= (int) $contract['id_kontrak_sewa'] ?>">
+                                    <span>Tanggal keluar</span>
+                                    <select
+                                        id="termination-date-<?= (int) $contract['id_kontrak_sewa'] ?>"
+                                        name="tanggal_rencana_keluar"
+                                        required
+                                    >
+                                        <option value="">Pilih tanggal</option>
+                                        <?php foreach ($exitDates as $exitDate): ?>
+                                            <option value="<?= $e($exitDate) ?>">
+                                                <?= $date($exitDate) ?>
+                                                <?= $exitDate === $contract['tanggal_berakhir'] ? '(akhir kontrak)' : '(awal periode tagihan)' ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </label>
+                                <label for="termination-reason-<?= (int) $contract['id_kontrak_sewa'] ?>">
+                                    <span>Alasan pengakhiran</span>
+                                    <textarea
+                                        id="termination-reason-<?= (int) $contract['id_kontrak_sewa'] ?>"
+                                        name="alasan"
+                                        rows="3"
+                                        maxlength="5000"
+                                        data-auto-resize
+                                        placeholder="Tuliskan alasan pengakhiran sewa"
+                                        required
+                                    ></textarea>
+                                </label>
+                            </div>
+
                             <p class="form-help">Tanggal keluar mengikuti awal periode tagihan atau akhir kontrak. Tagihan sampai tanggal keluar harus lunas sebelum pemilik menyetujui.</p>
-                            <button class="button button-outline" type="submit">Kirim pengajuan</button>
+                            <button class="button button-primary" type="submit">Kirim pengajuan</button>
                         <?php else: ?>
                             <p class="form-help">Belum ada tanggal pengakhiran yang tersedia untuk kontrak ini.</p>
                         <?php endif; ?>

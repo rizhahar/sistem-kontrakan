@@ -63,7 +63,7 @@ class PengajuanSewa extends Base_model
         );
         $query->execute(['tenant_id' => $idPenyewa]);
 
-        return $query->fetchAll(PDO::FETCH_ASSOC);
+        return $this->normalisasiDaftar($query->fetchAll(PDO::FETCH_ASSOC));
     }
 
     public function getByPemilik(int $idPemilik): array
@@ -79,7 +79,7 @@ class PengajuanSewa extends Base_model
         );
         $query->execute(['owner_id' => $idPemilik]);
 
-        return $query->fetchAll(PDO::FETCH_ASSOC);
+        return $this->normalisasiDaftar($query->fetchAll(PDO::FETCH_ASSOC));
     }
 
     public function unitTersedia(int $idKontrakan): bool
@@ -98,7 +98,8 @@ class PengajuanSewa extends Base_model
     {
         $query = $this->db->prepare(
             "SELECT 1 FROM pengajuan_sewa
-             WHERE id_user_penyewa = :tenant_id AND status_pengajuan = 'pending'
+             WHERE id_user_penyewa = :tenant_id
+               AND status_pengajuan IN ('pending', 'menunggu', 'menunggu_konfirmasi')
              LIMIT 1"
         );
         $query->execute(['tenant_id' => $idPenyewa]);
@@ -133,7 +134,9 @@ class PengajuanSewa extends Base_model
         );
         $query->execute(['application_id' => $idPengajuan]);
 
-        return $query->fetch(PDO::FETCH_ASSOC);
+        $detail = $query->fetch(PDO::FETCH_ASSOC);
+
+        return $detail === false ? false : $this->normalisasiStatus($detail);
     }
 
     // [PEMWEB] Kunci pengajuan dan unit; kontrak, jadwal tagihan, status, serta notifikasi ikut satu transaksi.
@@ -148,7 +151,7 @@ class PengajuanSewa extends Base_model
                  JOIN kontrakan k ON k.id_kontrakan = p.id_kontrakan
                  WHERE p.id_pengajuan = :application_id
                    AND k.id_user_pemilik = :owner_id
-                   AND p.status_pengajuan = 'pending'
+                   AND p.status_pengajuan IN ('pending', 'menunggu', 'menunggu_konfirmasi')
                  FOR UPDATE"
             );
             $applicationQuery->execute([
@@ -240,7 +243,8 @@ class PengajuanSewa extends Base_model
             $applicationUpdate = $this->db->prepare(
                 "UPDATE pengajuan_sewa
                  SET status_pengajuan = 'disetujui', alasan_penolakan = NULL
-                 WHERE id_pengajuan = :application_id AND status_pengajuan = 'pending'"
+                 WHERE id_pengajuan = :application_id
+                   AND status_pengajuan IN ('pending', 'menunggu', 'menunggu_konfirmasi')"
             );
             $applicationUpdate->execute(['application_id' => $idPengajuan]);
             if ($applicationUpdate->rowCount() !== 1) {
@@ -290,7 +294,7 @@ class PengajuanSewa extends Base_model
                  JOIN kontrakan k ON k.id_kontrakan = p.id_kontrakan
                  WHERE p.id_pengajuan = :application_id
                    AND k.id_user_pemilik = :owner_id
-                   AND p.status_pengajuan = 'pending'
+                   AND p.status_pengajuan IN ('pending', 'menunggu', 'menunggu_konfirmasi')
                  FOR UPDATE"
             );
             $detailQuery->execute(['application_id' => $idPengajuan, 'owner_id' => $idPemilik]);
@@ -303,7 +307,8 @@ class PengajuanSewa extends Base_model
             $query = $this->db->prepare(
                 "UPDATE pengajuan_sewa
                  SET status_pengajuan = 'ditolak', alasan_penolakan = :reason
-                 WHERE id_pengajuan = :application_id AND status_pengajuan = 'pending'"
+                 WHERE id_pengajuan = :application_id
+                   AND status_pengajuan IN ('pending', 'menunggu', 'menunggu_konfirmasi')"
             );
             $query->execute(['reason' => $alasan, 'application_id' => $idPengajuan]);
             if ($query->rowCount() !== 1) {
@@ -345,7 +350,7 @@ class PengajuanSewa extends Base_model
                  JOIN kontrakan k ON k.id_kontrakan = p.id_kontrakan
                  WHERE p.id_pengajuan = :application_id
                    AND p.id_user_penyewa = :tenant_id
-                   AND p.status_pengajuan = 'pending'
+                   AND p.status_pengajuan IN ('pending', 'menunggu', 'menunggu_konfirmasi')
                  FOR UPDATE"
             );
             $detailQuery->execute(['application_id' => $idPengajuan, 'tenant_id' => $idPenyewa]);
@@ -370,7 +375,7 @@ class PengajuanSewa extends Base_model
                 "DELETE FROM pengajuan_sewa
                  WHERE id_pengajuan = :application_id
                    AND id_user_penyewa = :tenant_id
-                   AND status_pengajuan = 'pending'"
+                   AND status_pengajuan IN ('pending', 'menunggu', 'menunggu_konfirmasi')"
             );
             $query->execute(['application_id' => $idPengajuan, 'tenant_id' => $idPenyewa]);
             if ($query->rowCount() !== 1) {
@@ -386,6 +391,31 @@ class PengajuanSewa extends Base_model
             error_log($error->getMessage());
             return false;
         }
+    }
+
+    /** @param array<string, mixed> $pengajuan */
+    private function normalisasiStatus(array $pengajuan): array
+    {
+        if (in_array(
+            $pengajuan['status_pengajuan'] ?? null,
+            ['menunggu', 'menunggu_konfirmasi'],
+            true
+        )) {
+            $pengajuan['status_pengajuan'] = 'pending';
+        }
+
+        return $pengajuan;
+    }
+
+    /** @param array<int, array<string, mixed>> $daftar */
+    private function normalisasiDaftar(array $daftar): array
+    {
+        foreach ($daftar as &$pengajuan) {
+            $pengajuan = $this->normalisasiStatus($pengajuan);
+        }
+        unset($pengajuan);
+
+        return $daftar;
     }
 
     // Bagi masa kontrak ke periode kalender dan prorata hari pada bulan yang tidak penuh.

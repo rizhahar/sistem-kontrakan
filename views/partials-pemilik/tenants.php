@@ -10,7 +10,7 @@
     <div class="panel-heading">
         <div>
             <h2>Penyewa kontrakan</h2>
-            <p>Kontak penyewa yang memiliki kontrak pada unitmu.</p>
+            <p>Kontak penyewa dengan kontrak aktif atau pengakhiran yang masih diproses.</p>
         </div>
         <span class="table-count"><?= count($dashboardData['tenants']) ?> penyewa</span>
     </div>
@@ -27,7 +27,7 @@
         <div class="empty-state">
             <span>♙</span>
             <strong>Belum ada data penyewa</strong>
-            <p>Data penyewa akan terisi setelah pengajuan sewa disetujui.</p>
+            <p>Penyewa dengan kontrak selesai tetap dapat dilihat pada tab Kontrak sewa.</p>
         </div>
     <?php else: ?>
         <div class="table-wrap">
