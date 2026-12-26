@@ -1,3 +1,6 @@
 # Local config and uploaded proof files
 env.php
 /storage/
+
+# Dependensi Composer (install ulang dengan composer install)
+/vendor/

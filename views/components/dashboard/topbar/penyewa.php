@@ -22,7 +22,6 @@
         <span class="brand-mark">K</span>
         <strong>Kontrakan<span class="brand-accent">Ku</span></strong>
     </div>
-    <div class="topbar-note"><span class="online-dot"></span> Portal penyewa</div>
     <a class="user-chip" href="?tab=profile">
         <span class="avatar"><?= $e($initial) ?></span>
         <span class="user-chip-copy">

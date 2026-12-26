@@ -100,11 +100,9 @@ $unreadNotificationCount = count(array_filter(
         <div class="page-content">
             <div class="page-heading">
                 <div>
-                    <span class="eyebrow">PORTAL PENYEWA</span>
                     <h1><?= $e($pageTitle) ?></h1>
                     <p><?= $e($pageSubtitle) ?></p>
                 </div>
-                <span class="prototype-label"><span></span> Versi prototipe</span>
             </div>
             <?php
             // Feedback dipisah agar aturan tampil pesan tidak bercampur dengan markup layout.
@@ -132,7 +130,6 @@ $unreadNotificationCount = count(array_filter(
 
             <footer class="dashboard-footer">
                 <span>© <?= date('Y') ?> KontrakanKu</span>
-                <span>Portal penyewa · Prototipe awal</span>
             </footer>
         </div>
     </main>

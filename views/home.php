@@ -290,14 +290,14 @@
                 <article class="rental-location-card" id="lokasi">
                     <span class="feature-icon icon-blue location-icon" aria-hidden="true">⌖</span>
                     <div class="location-copy">
-                        <span class="location-kicker">LOKASI CONTOH</span>
-                        <h3>Jl. Galuh Mas Raya No. 45</h3>
-                        <p class="location-area">Telukjambe Timur, Karawang</p>
-                        <span class="location-note">Alamat contoh — bisa diganti dengan lokasi sebenarnya.</span>
+                        <span class="location-kicker">LOKASI KontrakanKu</span>
+                        <h3>Jl. Kalijaya Puseurjaya</h3>
+                        <p class="location-area">Gg. Kalijaya 9, Puseurjaya, Telukjambe Timur, Karawang, Jawa Barat</p>
+                        <span class="location-note">Alamat KontrakanKu</span>
                     </div>
                     <a
                         class="button button-outline location-link"
-                        href="https://www.google.com/maps/search/?api=1&amp;query=Jl.+Galuh+Mas+Raya+No.+45%2C+Telukjambe+Timur%2C+Karawang"
+                        href="https://maps.app.goo.gl/AWGZ93Xf8zkU1waP7"
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label="Lihat contoh lokasi kontrakan di Google Maps"
@@ -315,7 +315,7 @@
                 <span class="brand-mark">K</span>
                 <span>Kontrakan<span class="brand-accent">Ku</span></span>
             </a>
-            <p>Sistem informasi pengelolaan kontrakan.</p>
+            <p>Sistem informasi Manajemen Sewa Kontrakan.</p>
             <span>© <?= date('Y') ?> KontrakanKu</span>
         </div>
     </footer>

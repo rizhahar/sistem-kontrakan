@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/../Model/User.php';
 require_once __DIR__ . '/../Model/AuthTrait.php';
+require_once __DIR__ . '/../Helper/Mailer.php';
 
 /** [PEMWEB] Mengatur validasi registrasi, autentikasi, session, dan logout melalui model User. */
 class Authcontroller
@@ -190,5 +191,82 @@ class Authcontroller
         return $this->errors;
     }
 
+    // 1. Memproses permintaan lupa password (kirim link ke email)
+    public function requestResetPassword(string $email): array
+    {
+        $email = trim($email);
 
+        if (empty($email) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return ['status' => false, 'pesan' => 'Masukkan alamat email yang valid.'];
+        }
+
+        $user = $this->user->findByEmail($email);
+        if ($user === null) {
+            return ['status' => false, 'pesan' => 'Email tidak terdaftar di sistem.'];
+        }
+
+        // Buat token acak aman & berlaku 15 menit.
+        // Gunakan waktu MySQL supaya perbandingan dengan NOW() konsisten
+        // meski timezone PHP berbeda dengan database.
+        $token   = bin2hex(random_bytes(32));
+        $expired = $this->pdo->query('SELECT DATE_ADD(NOW(), INTERVAL 15 MINUTE)')->fetchColumn();
+
+        if (!$this->user->simpanResetToken($email, $token, $expired)) {
+            return ['status' => false, 'pesan' => 'Gagal menyimpan token reset password.'];
+        }
+
+        // Otomatis menyesuaikan protokol (https/http), domain, dan path aplikasi.
+        $protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+        $domain   = $_SERVER['HTTP_HOST'] ?? 'localhost';
+        $basePath = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '')), '/');
+        $linkReset = "{$protocol}://{$domain}{$basePath}/reset_password.php?token=" . urlencode($token);
+
+        if (Mailer::kirimLinkReset($email, $user->getNama(), $linkReset)) {
+            return ['status' => true, 'pesan' => 'Link reset password telah dikirim ke email Anda. Silakan cek kotak masuk atau folder spam.'];
+        }
+
+        return ['status' => false, 'pesan' => 'Gagal mengirim email reset. Periksa konfigurasi SMTP hosting.'];
+    }
+
+    // 2. Memverifikasi token masih valid atau tidak (dipakai di reset_password.php)
+    public function cekTokenReset(string $token): array|false
+    {
+        $token = trim($token);
+        if (empty($token)) {
+            return false;
+        }
+
+        return $this->user->getByResetToken($token);
+    }
+
+    // 3. Memproses penyimpanan password baru
+    public function prosesResetPassword(string $token, string $passwordBaru, string $konfirmasi): array
+    {
+        if ($passwordBaru !== $konfirmasi) {
+            return ['status' => false, 'pesan' => 'Konfirmasi password tidak cocok.'];
+        }
+
+        // Samakan aturan password dengan registrasi.
+        if (strlen($passwordBaru) < 8
+            || strlen($passwordBaru) > 255
+            || !preg_match('/[a-z]/', $passwordBaru)
+            || !preg_match('/[A-Z]/', $passwordBaru)
+            || !preg_match('/[0-9]/', $passwordBaru)
+            || !preg_match('/[^A-Za-z0-9]/', $passwordBaru)
+            || preg_match('/\s/u', $passwordBaru)
+        ) {
+            return ['status' => false, 'pesan' => 'Password harus minimal 8 karakter, terdiri dari huruf besar-kecil, angka, simbol, dan tanpa spasi.'];
+        }
+
+        $user = $this->user->getByResetToken($token);
+        if (!$user) {
+            return ['status' => false, 'pesan' => 'Link reset tidak valid atau sudah kedaluwarsa.'];
+        }
+
+        if ($this->user->resetPasswordDenganToken((int) $user['id_user'], $passwordBaru)) {
+            return ['status' => true, 'pesan' => 'Password berhasil diubah. Silakan login dengan password baru Anda.'];
+        }
+
+        return ['status' => false, 'pesan' => 'Gagal memperbarui password.'];
+    }
 }

@@ -98,11 +98,9 @@ $unreadNotificationCount = count(array_filter(
         <div class="page-content">
             <div class="page-heading">
                 <div>
-                    <span class="eyebrow">RUANG KERJA PEMILIK</span>
                     <h1><?= $e($pageTitle) ?></h1>
                     <p><?= $e($pageSubtitle) ?></p>
                 </div>
-                <span class="prototype-label"><span></span> Versi prototipe</span>
             </div>
 
             <?php
@@ -131,7 +129,6 @@ $unreadNotificationCount = count(array_filter(
 
             <footer class="dashboard-footer">
                 <span>© <?= date('Y') ?> KontrakanKu</span>
-                <span>Dashboard pemilik · Prototipe awal</span>
             </footer>
         </div>
     </main>
