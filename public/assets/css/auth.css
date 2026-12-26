@@ -233,6 +233,16 @@ body {
     font-size: 13px;
 }
 
+.message.success {
+    background: #e7f7ee;
+    color: #1f7a45;
+}
+
+.message.error {
+    background: #fdeaea;
+    color: #b42318;
+}
+
 .submit-button {
     width: 100%;
     height: 48px;

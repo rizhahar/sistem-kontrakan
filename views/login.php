@@ -86,11 +86,9 @@
                 <button class="submit-button" type="submit">Masuk</button>
             </form>
 
-            <?php if ($isLocalDevelopment): ?>
-                <p class="form-footer">
-                    <a href="reset-password.php">Lupa password? (testing lokal)</a>
-                </p>
-            <?php endif; ?>
+            <p class="form-footer">
+                <a href="halaman_lupa_password.php">Lupa password?</a>
+            </p>
 
             <p class="form-footer">
                 Belum punya akun?

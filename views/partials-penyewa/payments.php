@@ -347,7 +347,7 @@ if (!is_string($paymentSection) || !isset($paymentSections[$paymentSection])) {
         </form>
     </section>
     <div class="prototype-note">
-        <strong>Portal penyewa:</strong>
+        <strong>Catatan:</strong>
         pembayaran QRIS menunggu verifikasi pemilik. Pembayaran tunai dicatat pemilik setelah uang diterima langsung.
     </div>
 <?php elseif ($paymentSection === 'history'): ?>

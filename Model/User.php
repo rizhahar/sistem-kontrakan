@@ -212,4 +212,49 @@ class User extends Base_model
             'role' => $this->role,
         ];
     }
+
+    /** Aksesor nama untuk keperluan email reset password. */
+    public function getNama(): string
+    {
+        return $this->nama;
+    }
+
+    // Simpan token & batas waktu kedaluwarsa
+    public function simpanResetToken(string $email, string $token, string $expired): bool
+    {
+        $sql = "UPDATE {$this->table} 
+                SET reset_token = :token, reset_expired = :expired 
+                WHERE email = :email";
+        $stmt = $this->db->prepare($sql);
+        return $stmt->execute([
+            'token'   => $token,
+            'expired' => $expired,
+            'email'   => $email,
+        ]);
+    }
+
+    // Ambil user berdasarkan token yang masih berlaku (belum kedaluwarsa)
+    public function getByResetToken(string $token): array|false
+    {
+        $sql = "SELECT * FROM {$this->table} 
+                WHERE reset_token = :token 
+                AND reset_expired > NOW() 
+                LIMIT 1";
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute(['token' => $token]);
+        return $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+
+    // Simpan password baru (hash) & kosongkan token agar link tidak bisa dipakai ulang
+    public function resetPasswordDenganToken(int $idUser, string $passwordBaru): bool
+    {
+        $sql = "UPDATE {$this->table} 
+                SET pw = :pw, reset_token = NULL, reset_expired = NULL 
+                WHERE id_user = :id_user";
+        $stmt = $this->db->prepare($sql);
+        return $stmt->execute([
+            'pw'      => password_hash($passwordBaru, PASSWORD_DEFAULT),
+            'id_user' => $idUser,
+        ]);
+    }
 }

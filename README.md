@@ -5,37 +5,45 @@ Struktur proyek:
 - `public/` menerima request web dan menyimpan aset.
 - `views/` berisi template tampilan.
 - `Controller/` mengatur alur aplikasi.
-- `Model/` berisi akses data.
-- `Config/` mengatur koneksi dan konfigurasi database.
+- `Model/` berisi akses data dan logika domain.
+- `Config/` mengatur koneksi database dan konfigurasi SMTP.
+- `Helper/` berisi pembantu pengiriman email (`Mailer.php`).
 
-## Fitur pencarian unit (materi DAA)
+## Fitur pencarian & pengurutan (materi DAA)
 
-Fitur pencarian dan pengurutan unit kontrakan tersedia untuk pemilik dan penyewa.
-Form ada di halaman dashboard tab unit; alur lengkap, kompleksitas, dan bukti kebenaran ada di `DAA_SEARCH.md`.
-Benchmark tersedia di `tools/benchmark_search.php`. Fitur tetap berjalan tanpa index SQL tambahan.
+Fitur pencarian dan pengurutan tersedia di tab unit untuk Pemilik dan Penyewa, serta di tabel-tabel dashboard Pemilik (kecuali Ringkasan, Notifikasi, Profil). Sorting memakai **Introsort** yang ditulis eksplisit di `Model/AlgoritmaSort.php` (Quick Sort + fallback Heapsort + Insertion Sort), dibantu `Model/AlgoritmaFilter.php`. Potongan kode terkait diberi label `[DAA]`. Alur, kompleksitas, dan bukti kebenaran ada di `DAA_SEARCH.md`; benchmark di `tools/benchmark_search.php`.
+
+## Reset password via email
+
+- `public/halaman_lupa_password.php` → form permintaan link, memanggil `Authcontroller::requestResetPassword()`.
+- `public/reset_password.php?token=...` → halaman buat password baru, memvalidasi token acak berlaku 15 menit lewat `cekTokenReset()` dan `prosesResetPassword()`.
+- `Helper/Mailer.php` → mengirim email memakai **PHPMailer** (Composer) melalui **SMTP email hosting/cPanel**, bukan Gmail. Konfigurasi `MAIL_*` ada di `Config/env.php` (lihat `Config/env.php.example` untuk template).
+- `views/reset-password.php` adalah sisa form lama yang tidak lagi terhubung ke route aktif.
 
 ## Alur utama
 
 - Login/registrasi: `public/index.php` → `Controller/AuthPageController.php` → `Controller/Authcontroller.php` → `Model/User.php`.
+- Lupa password: `public/halaman_lupa_password.php` → email link → `public/reset_password.php` → `Controller/Authcontroller.php` → `Model/User.php`.
 - Ajukan/batalkan sewa: form penyewa → `public/penyewa/pengajuan-action.php` → `Controller/Pengajuansewacontroller.php` → model pengajuan dan kontrakan.
 - Persetujuan/penolakan sewa: form pemilik → `public/pemilik/pengajuan-action.php` → controller/model pengajuan; persetujuan membuat kontrak dan tagihan bulanan dalam satu transaksi database, dengan prorata untuk periode awal atau akhir yang tidak penuh.
 - Pembayaran: form penyewa dan pemilik → handler `pembayaran-action.php` sesuai role → `Controller/Transaksicontroller.php` → model transaksi/tagihan.
-- Tunggakan: saat dashboard memuat daftar tagihan, status yang sudah melewati jatuh tempo menjadi `menunggak` dan dicatat ke riwayat; catatan tampil di bagian Tagihan & pembayaran pemilik dan penyewa. Nominal tidak berubah dan tidak ada denda.
-- Pengakhiran sewa: form penyewa dikirim ke `public/penyewa/pengakhiran-action.php`, lalu controller memproses pengajuan; keputusan pemilik dikirim ke `public/pemilik/kontrak-action.php`. Persetujuan mensyaratkan tagihan sampai tanggal keluar lunas dan melepas unit setelah kontrak selesai.
-- Perpanjangan kontrak: pemilik mengirim form ke `public/pemilik/kontrak-action.php`; kontrak aktif dapat ditambah 1–60 bulan dan jadwal tagihan tambahan dibuat otomatis, termasuk prorata.
-- Hapus unit: form pemilik dikirim ke `public/pemilik/hapus-unit.php`; unit yang memiliki pengajuan atau riwayat kontrak tidak dapat dihapus.
-- Notifikasi: `Model/Notifikasi.php` mencatat pengajuan sewa, keputusan pemilik, pembayaran, dan tunggakan; form tandai dibaca dikirim ke `notifikasi-action.php` sesuai role.
-- Ubah/hapus profil: form pemilik/penyewa dikirim ke `profil-action.php` sesuai role → `Controller/Usercontroller.php` → `Model/User.php`.
-- Ubah status unit: form pemilik dikirim ke `public/pemilik/unit-action.php`; status unit yang sedang disewa tetap mengikuti kontrak.
+- Tunggakan: saat dashboard memuat daftar tagihan, status yang sudah melewati jatuh tempo menjadi `menunggak` dan dicatat ke riwayat; nominal tidak berubah dan tidak ada denda.
+- Pengakhiran sewa: form penyewa dikirim ke `public/penyewa/pengakhiran-action.php`, keputusan pemilik lewat `public/pemilik/kontrak-action.php`.
+- Perpanjangan kontrak: pemilik mengirim form ke `public/pemilik/kontrak-action.php`; kontrak aktif dapat ditambah 1–60 bulan dan jadwal tagihan tambahan dibuat otomatis.
+- Hapus unit: `public/pemilik/hapus-unit.php`; unit yang memiliki pengajuan atau riwayat kontrak tidak dapat dihapus.
+- Notifikasi: `Model/Notifikasi.php` mencatat pengajuan sewa, keputusan pemilik, pembayaran, dan tunggakan; tandai dibaca lewat `notifikasi-action.php` sesuai role.
+- Ubah/hapus profil: `profil-action.php` sesuai role → `Controller/Usercontroller.php` → `Model/User.php`.
+- Ubah status unit: `public/pemilik/unit-action.php`.
 
-Controller memakai `Model/AuthTrait.php` untuk session dan pemeriksaan role. Session user memakai key `id_user`, `nama`, `email`, `no_hp`, dan `role`.
+Controller memakai `Model/AuthTrait.php` untuk session dan pemeriksaan role. Session user memakai key `id_user`, `nama`, `email`, `no_hp`, dan `role`. Setiap POST wajib membawa token CSRF.
 
 ## Struktur proyek
 
 ```text
 .
 ├── Config/
-│   ├── env.php                     # Konfigurasi lokal, diabaikan Git
+│   ├── env.php                     # Kredensial DB & SMTP, diabaikan Git
+│   ├── env.php.example             # Template tanpa kredensial, aman di-commit
 │   └── Koneksi.php
 ├── Controller/
 │   ├── Alokasipembayarancontroller.php
@@ -51,9 +59,11 @@ Controller memakai `Model/AuthTrait.php` untuk session dan pemeriksaan role. Ses
 │   ├── Tagihancontroller.php
 │   ├── Transaksicontroller.php
 │   └── Usercontroller.php
+├── Helper/
+│   └── Mailer.php                  # PHPMailer SMTP
 ├── Model/
 │   ├── AlgoritmaFilter.php
-│   ├── AlgoritmaSort.php
+│   ├── AlgoritmaSort.php           # Introsort (DAA)
 │   ├── Alokasi_pembayaran.php
 │   ├── AuthTrait.php
 │   ├── Base_model.php
@@ -69,95 +79,44 @@ Controller memakai `Model/AuthTrait.php` untuk session dan pemeriksaan role. Ses
 ├── public/
 │   ├── assets/
 │   │   ├── css/
-│   │   │   ├── auth.css
-│   │   │   ├── dashboard.css
-│   │   │   ├── home.css
-│   │   │   ├── portal.css
-│   │   │   └── theme.css
 │   │   ├── img/
-│   │   │   ├── Denah KontrakanKu_A.jpg
-│   │   │   ├── Denah KontrakanKu_B.jpg
-│   │   │   ├── Denah KontrakanKu_C.jpg
-│   │   │   ├── Unit Blok A.jpeg
-│   │   │   ├── Unit Blok B.jpeg
-│   │   │   ├── Unit Blok C.jpeg
-│   │   │   └── qris-pemilik.jpeg
 │   │   └── js/
-│   │       ├── auth.js
-│   │       ├── dashboard.js
-│   │       └── portal.js
 │   ├── pemilik/
-│   │   ├── dashboard.php
-│   │   ├── hapus-unit.php
-│   │   ├── kontrak-action.php
-│   │   ├── notifikasi-action.php
-│   │   ├── pembayaran-action.php
-│   │   ├── pengajuan-action.php
-│   │   ├── profil-action.php
-│   │   ├── unit-action.php
-│   │   └── unit-form.php
 │   ├── penyewa/
-│   │   ├── dashboard.php
-│   │   ├── notifikasi-action.php
-│   │   ├── pembayaran-action.php
-│   │   ├── pengajuan-action.php
-│   │   ├── pengakhiran-action.php
-│   │   └── profil-action.php
 │   ├── bukti-pembayaran.php
+│   ├── halaman_lupa_password.php
 │   ├── index.php
 │   ├── logout.php
-│   └── reset-password.php
-├── storage/                        # Penyimpanan bukti pembayaran runtime
+│   └── reset_password.php          # Halaman token reset aktif
+├── storage/
+│   └── payment-proofs/             # Bukti pembayaran, diabaikan Git
 ├── tools/
 │   └── benchmark_search.php
+├── vendor/                         # Dependensi Composer, diabaikan Git
 ├── views/
 │   ├── components/dashboard/
-│   │   ├── feedback/
-│   │   │   ├── pemilik.php
-│   │   │   └── penyewa.php
-│   │   ├── navigation/
-│   │   │   ├── sidebar-pemilik.php
-│   │   │   └── sidebar-penyewa.php
-│   │   └── topbar/
-│   │       ├── pemilik.php
-│   │       └── penyewa.php
 │   ├── forms/
-│   │   └── unit-form.php
 │   ├── partials-pemilik/
-│   │   ├── applications.php
-│   │   ├── contracts.php
-│   │   ├── filter-form.php
-│   │   ├── finance.php
-│   │   ├── notifications.php
-│   │   ├── overview.php
-│   │   ├── profile.php
-│   │   ├── tenants.php
-│   │   └── units.php
 │   ├── partials-penyewa/
-│   │   ├── applications.php
-│   │   ├── apply.php
-│   │   ├── contracts.php
-│   │   ├── notifications.php
-│   │   ├── overview.php
-│   │   ├── payments.php
-│   │   ├── profile.php
-│   │   └── units.php
 │   ├── dashboard-pemilik.php
 │   ├── dashboard-penyewa.php
+│   ├── halaman_lupa_password.php
 │   ├── home.php
 │   ├── login.php
 │   ├── registrasi.php
-│   └── reset-password.php
+│   └── reset_password.php
 ├── .gitignore
+├── composer.json
+├── composer.lock
 ├── DAA_SEARCH.md
+├── db_kontrakan.sql
 ├── PENJELASAN_ALUR_TRANSAKSI.md
 ├── README.md
 └── STATUS_ALUR.md
 ```
 
-### Catatan struktur
+### Catatan struktur & keamanan
 
-- File di `public/` menerima request web dan memanggil controller yang sesuai; aset CSS, JavaScript, dan gambar juga disimpan di sana.
-- Controller meneruskan proses aplikasi ke model, sedangkan model menangani akses data. Template tampilan berada di `views/`.
-- `dashboard-pemilik.php` dan `dashboard-penyewa.php` adalah kerangka dashboard. Keduanya memanggil komponen sidebar, topbar, feedback, dan partial isi tab.
-- Sidebar dan topbar dipisah per role karena menu, badge, dan informasi pemilik/penyewa berbeda. Form unit berada di `views/forms/`, sedangkan konten tab ada di folder `partials-pemilik/` dan `partials-penyewa/`.
+- File di `public/` menerima request web dan memanggil controller; aset CSS, JavaScript, dan gambar juga disimpan di sana.
+- `dashboard-pemilik.php` dan `dashboard-penyewa.php` adalah kerangka dashboard yang memanggil sidebar, topbar, feedback, dan partial isi tab.
+- Instal dependensi dengan `composer install` bila `vendor/` belum ada.
