@@ -18,7 +18,6 @@ Fitur pencarian dan pengurutan tersedia di tab unit untuk Pemilik dan Penyewa, s
 - `public/halaman_lupa_password.php` → form permintaan link, memanggil `Authcontroller::requestResetPassword()`.
 - `public/reset_password.php?token=...` → halaman buat password baru, memvalidasi token acak berlaku 15 menit lewat `cekTokenReset()` dan `prosesResetPassword()`.
 - `Helper/Mailer.php` → mengirim email memakai **PHPMailer** (Composer) melalui **SMTP email hosting/cPanel**, bukan Gmail. Konfigurasi `MAIL_*` ada di `Config/env.php` (lihat `Config/env.php.example` untuk template).
-- `views/reset-password.php` adalah sisa form lama yang tidak lagi terhubung ke route aktif.
 
 ## Alur utama
 
